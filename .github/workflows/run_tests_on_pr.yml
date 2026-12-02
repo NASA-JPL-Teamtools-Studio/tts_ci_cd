@@ -24,7 +24,7 @@ permissions:
 jobs:
   test:
     name: Py ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -86,8 +86,6 @@ jobs:
             -e PACKAGE_NAME="$PACKAGE_NAME" \
             python:${{ matrix.python-version }}-slim \
             bash -c "
-              apt-get update && apt-get install -y git && \
-              git config --global --add safe.directory /app && \
               mkdir -p artifacts/html artifacts/machine && \
               if [ '${{ matrix.python-version }}' = '3.6' ]; then
                 pip install --upgrade 'pip<21.0' 'setuptools<60.0' wheel && \
