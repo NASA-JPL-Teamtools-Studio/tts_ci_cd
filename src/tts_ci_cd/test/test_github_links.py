@@ -1,7 +1,7 @@
-import subprocess
 from types import SimpleNamespace
 
 import pytest
+from git import Actor, Repo
 
 from tts_ci_cd.documentation.mkdocs_plugins.github_links import GitHubLinksPlugin
 
@@ -103,15 +103,35 @@ def test_explicit_branch_option_overrides_the_build_ref(tmp_path, monkeypatch):
     assert "frozen" not in rendered
 
 
-def test_local_auto_build_detects_the_checked_out_branch(tmp_path, monkeypatch):
-    _clear_ref_env(monkeypatch)
-    subprocess.run(["git", "init", "-q", "-b", "feature/local-docs", str(tmp_path)], check=True)
-    subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.test", "-C", str(tmp_path),
-                    "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+def _local_repo(tmp_path, branch):
+    repo = Repo.init(tmp_path)
+    repo.index.commit("init", author=Actor("test", "test@example.test"), committer=Actor("test", "test@example.test"))
+    repo.git.checkout("-b", branch)
+    return repo
+
+
+def _auto_plugin(tmp_path):
     plugin = GitHubLinksPlugin()
     plugin.load_config({"repo_url": "https://github.example.test/team/docs", "docs_dir": "docs", "branch": "auto"})
     plugin.on_config(SimpleNamespace(config_file_path=str(tmp_path / "mkdocs.yml")))
+    return plugin
 
-    rendered = plugin.on_page_markdown("Page", _page("index.md"), None, None)
+
+def test_local_auto_build_detects_the_checked_out_branch(tmp_path, monkeypatch):
+    _clear_ref_env(monkeypatch)
+    _local_repo(tmp_path, "feature/local-docs")
+
+    rendered = _auto_plugin(tmp_path).on_page_markdown("Page", _page("index.md"), None, None)
 
     assert "/blob/feature/local-docs/docs/index.md" in rendered
+
+
+def test_local_auto_build_on_a_tag_is_frozen(tmp_path, monkeypatch):
+    _clear_ref_env(monkeypatch)
+    repo = _local_repo(tmp_path, "feature/local-docs")
+    repo.create_tag("v1.2.0")
+
+    rendered = _auto_plugin(tmp_path).on_page_markdown("Page", _page("index.md"), None, None)
+
+    assert "/blob/main/docs/index.md" in rendered
+    assert "frozen with tag v1.2.0" in rendered

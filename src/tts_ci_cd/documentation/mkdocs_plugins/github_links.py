@@ -1,8 +1,8 @@
 """MkDocs plugin for adding source repository links to rendered pages."""
 
 import os
-import subprocess
 
+from git import InvalidGitRepositoryError, Repo
 from mkdocs.config import config_options
 from mkdocs.plugins import BasePlugin
 
@@ -10,21 +10,21 @@ from mkdocs.plugins import BasePlugin
 DEFAULT_BRANCH = "main"
 
 
-def _git(cwd, *args):
-    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
-    return result.stdout.strip() if result.returncode == 0 else ""
-
-
 def _build_ref(cwd):
     ref_type = os.environ.get("GITHUB_REF_TYPE")
     ref_name = os.environ.get("GITHUB_REF_NAME")
     if ref_type and ref_name:
         return ref_type, ref_name
-    tag = _git(cwd, "describe", "--tags", "--exact-match")
-    if tag:
-        return "tag", tag
-    branch = _git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
-    return "branch", branch if branch and branch != "HEAD" else DEFAULT_BRANCH
+    try:
+        repo = Repo(cwd, search_parent_directories=True)
+    except InvalidGitRepositoryError:
+        return "branch", DEFAULT_BRANCH
+    tags = [tag.name for tag in repo.tags if tag.commit == repo.head.commit]
+    if tags:
+        return "tag", tags[0]
+    if repo.head.is_detached:
+        return "branch", DEFAULT_BRANCH
+    return "branch", repo.active_branch.name
 
 
 class GitHubLinksPlugin(BasePlugin):
