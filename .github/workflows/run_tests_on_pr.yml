@@ -86,6 +86,7 @@ jobs:
             -e PACKAGE_NAME="$PACKAGE_NAME" \
             python:${{ matrix.python-version }}-slim \
             bash -c "
+              (apt-get update -qq && apt-get install -y -qq git) || (sed -i 's/deb.debian.org/archive.debian.org/g; s/security.debian.org/archive.debian.org/g; /-updates/d' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null; apt-get -o Acquire::Check-Valid-Until=false update -qq && apt-get install -y -qq git) && \
               mkdir -p artifacts/html artifacts/machine && \
               if [ '${{ matrix.python-version }}' = '3.6' ]; then
                 pip install --upgrade 'pip<21.0' 'setuptools<60.0' wheel && \
