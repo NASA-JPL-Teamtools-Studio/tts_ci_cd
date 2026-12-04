@@ -1,8 +1,24 @@
 """Publish a built MkDocs site to gh-pages, one folder per branch or tag, with a root index.
 
-A manifest records which folder belongs to which ref. Each publish removes folders
-whose ref no longer exists on the remote, and leaves alone folders that are not in
-the manifest. Refs matched by ci/docs_ignore_refs.txt are never published or indexed.
+This command publishes only. It does not build the site, so run the build first:
+
+    mkdocs build --strict --site-dir site
+    tts-docs-publish --ref-type branch --ref-name "$BRANCH" --site site
+
+Publishing does the following, in order:
+
+1. Reads the live branch and tag names from the remote. If none are found, it stops
+   without changing anything.
+2. Clones gh-pages (or creates it if the remote doesn't have it yet).
+3. Reads manifest.json, which maps each folder to the ref it was published from.
+4. Prunes folders whose ref no longer exists on the remote. Folders that aren't in the
+   manifest are left alone, so sites published before this command existed are safe.
+5. Replaces this ref's folder with the new site and records it in the manifest.
+6. Rewrites the root index.html, which links every live ref that isn't ignored.
+7. Commits and pushes gh-pages as the github-actions bot.
+
+Refs matched by ci/docs_ignore_refs.txt are never published, pruned, or indexed. The
+gh-pages branch itself is always ignored.
 """
 
 import argparse
@@ -45,10 +61,28 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
 
 
 def folder_for(ref_name):
+    """Return the gh-pages folder name for a branch or tag.
+
+    Args:
+        ref_name: Branch or tag name, which may contain slashes.
+
+    Returns:
+        str: The name with "/" replaced by "-", so it's a single folder.
+    """
     return ref_name.replace("/", "-")
 
 
 def read_ignore_patterns(ignore_file):
+    """Read the ignore patterns from a file, one fnmatch pattern per line.
+
+    Blank lines and lines starting with "#" are skipped.
+
+    Args:
+        ignore_file: Path to the ignore file. A missing file means no patterns.
+
+    Returns:
+        list[str]: The patterns, in file order.
+    """
     if not ignore_file.exists():
         return []
     lines = [line.strip() for line in ignore_file.read_text().splitlines()]
@@ -56,10 +90,33 @@ def read_ignore_patterns(ignore_file):
 
 
 def is_ignored(name, patterns):
+    """Return whether a branch or tag name is excluded from publishing.
+
+    The gh-pages branch is always ignored.
+
+    Args:
+        name: Branch or tag name to check.
+        patterns: fnmatch patterns from the ignore file.
+
+    Returns:
+        bool: True if the name is gh-pages or matches any pattern.
+    """
     return name == PAGES_BRANCH or any(fnmatch.fnmatch(name, pattern) for pattern in patterns)
 
 
 def remote_refs(remote):
+    """List the branch and tag names on a remote.
+
+    Args:
+        remote: Remote URL or name, passed straight to `git ls-remote`.
+
+    Returns:
+        tuple[set[str], set[str]]: Branch names and tag names. Peeled tag entries
+        (ending in ^{}) are folded into their tag name.
+
+    Raises:
+        git.exc.GitCommandError: If the remote can't be reached.
+    """
     heads, tags = set(), set()
     for line in Git().ls_remote("--heads", "--tags", remote).splitlines():
         ref = line.split("\t")[1]
@@ -71,6 +128,19 @@ def remote_refs(remote):
 
 
 def prune(pages, manifest, live, patterns):
+    """Remove folders whose ref is gone from the remote.
+
+    Entries are removed from the manifest as well as from disk. Ignored refs are kept.
+
+    Args:
+        pages: Path to the gh-pages checkout.
+        manifest: Dict mapping folder name to {"ref", "type", "published"}. Modified in place.
+        live: Set of branch and tag names that still exist on the remote.
+        patterns: fnmatch patterns for refs that must never be pruned.
+
+    Returns:
+        list[str]: Names of the folders that were removed.
+    """
     removed = []
     for folder, entry in list(manifest.items()):
         if is_ignored(entry["ref"], patterns) or entry["ref"] in live:
@@ -82,6 +152,19 @@ def prune(pages, manifest, live, patterns):
 
 
 def render_index(title, manifest, patterns):
+    """Render the root index.html that links every published, non-ignored ref.
+
+    Branches are listed before tags. Within each group, names are sorted in reverse
+    order.
+
+    Args:
+        title: Page title and heading.
+        manifest: Dict mapping folder name to {"ref", "type", "published"}.
+        patterns: fnmatch patterns for refs to leave out of the index.
+
+    Returns:
+        str: The complete HTML document.
+    """
     entries = [(folder, entry) for folder, entry in manifest.items() if not is_ignored(entry["ref"], patterns)]
     items = {"branch": [], "tag": []}
     for folder, entry in sorted(entries, key=lambda item: item[1]["ref"], reverse=True):
@@ -94,6 +177,29 @@ def render_index(title, manifest, patterns):
 
 
 def publish(site, ref_type, ref_name, remote="origin", ignore_file=IGNORE_FILE, title=None):
+    """Publish a built site to its folder on gh-pages and prune deleted refs.
+
+    Nothing is written to the remote if the ref is ignored or the publish fails before
+    the commit. The site must already be built, for example with `mkdocs build`.
+
+    Args:
+        site: Path to the built site directory to publish.
+        ref_type: "branch" or "tag". Used to group the ref in the index.
+        ref_name: Branch or tag name. Its folder is `folder_for(ref_name)`.
+        remote: Name of a remote in the current repository (found by searching upward
+            from the working directory).
+        ignore_file: Path to the ignore file, relative to the working directory.
+        title: Heading for the root index page. Defaults to the ref name.
+
+    Returns:
+        list[str]: Names of the folders pruned during this publish. Empty if the ref
+        was ignored.
+
+    Raises:
+        RuntimeError: If the remote reports no branches or tags, so pruning would
+            delete everything.
+        git.exc.GitCommandError: If the remote can't be reached or the push fails.
+    """
     patterns = read_ignore_patterns(Path(ignore_file))
     if is_ignored(ref_name, patterns):
         return []
@@ -132,6 +238,19 @@ def publish(site, ref_type, ref_name, remote="origin", ignore_file=IGNORE_FILE, 
 
 
 def main(argv=None):
+    """Command-line entry point for `tts-docs-publish`.
+
+    Args:
+        argv: Argument list to parse. Defaults to sys.argv when None.
+
+    Options:
+        --site: Built site directory. Defaults to "site".
+        --ref-type: "branch" or "tag". Required.
+        --ref-name: Branch or tag name. Required.
+        --remote: Remote to publish to. Defaults to "origin".
+        --ignore-file: Ignore patterns file. Defaults to ci/docs_ignore_refs.txt.
+        --title: Heading for the root index page. Defaults to the ref name.
+    """
     parser = argparse.ArgumentParser(description="Publish a built MkDocs site to gh-pages.")
     parser.add_argument("--site", default="site", help="built MkDocs site directory")
     parser.add_argument("--ref-type", required=True, choices=["branch", "tag"])
