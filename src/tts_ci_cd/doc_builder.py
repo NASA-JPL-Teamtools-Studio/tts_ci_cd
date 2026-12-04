@@ -807,6 +807,10 @@ WORKDIR /workspace
 
 def main():
     """Main entry point for the command-line tool."""
+    logger.warning(
+        "tts-doc-builder is deprecated and will be removed. Use tts-docs-publish "
+        "with MkDocs instead."
+    )
     parser = argparse.ArgumentParser(
         description="Documentation Builder - Generate and publish documentation for repositories",    )
     
