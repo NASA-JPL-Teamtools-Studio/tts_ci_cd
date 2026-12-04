@@ -30,6 +30,7 @@ import shutil
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from git import Git, Repo
 
@@ -62,7 +63,7 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
 """
 
 
-def folder_for(ref_name):
+def folder_for(ref_name: str) -> str:
     """Return the gh-pages folder name for a branch or tag.
 
     Args:
@@ -74,7 +75,7 @@ def folder_for(ref_name):
     return ref_name.replace("/", "-")
 
 
-def read_ignore_patterns(ignore_file):
+def read_ignore_patterns(ignore_file: Path) -> List[str]:
     """Read the ignore patterns from a file, one fnmatch pattern per line.
 
     Blank lines and lines starting with "#" are skipped.
@@ -91,7 +92,7 @@ def read_ignore_patterns(ignore_file):
     return [line for line in lines if line and not line.startswith("#")]
 
 
-def is_ignored(name, patterns):
+def is_ignored(name: str, patterns: Iterable[str]) -> bool:
     """Return whether a branch or tag name is excluded from publishing.
 
     The gh-pages branch is always ignored.
@@ -106,7 +107,7 @@ def is_ignored(name, patterns):
     return name == PAGES_BRANCH or any(fnmatch.fnmatch(name, pattern) for pattern in patterns)
 
 
-def remote_refs(remote):
+def remote_refs(remote: str) -> Tuple[Set[str], Set[str]]:
     """List the branch and tag names on a remote.
 
     Args:
@@ -129,7 +130,7 @@ def remote_refs(remote):
     return heads, tags
 
 
-def prune(pages, manifest, live, patterns):
+def prune(pages: Path, manifest: Dict[str, Dict[str, str]], live: Set[str], patterns: List[str]) -> List[str]:
     """Remove folders whose ref is gone from the remote.
 
     Entries are removed from the manifest as well as from disk. Ignored refs are kept.
@@ -153,7 +154,7 @@ def prune(pages, manifest, live, patterns):
     return removed
 
 
-def render_index(title, manifest, patterns):
+def render_index(title: str, manifest: Dict[str, Dict[str, str]], patterns: List[str]) -> str:
     """Render the root index.html that links every published, non-ignored ref.
 
     Branches are listed before tags. Within each group, names are sorted in reverse
@@ -178,7 +179,7 @@ def render_index(title, manifest, patterns):
     )
 
 
-def publish(site, ref_type, ref_name, remote="origin", ignore_file=IGNORE_FILE, title=None):
+def publish(site: Path, ref_type: str, ref_name: str, remote: str = "origin", ignore_file: Path = IGNORE_FILE, title: Optional[str] = None) -> List[str]:
     """Publish a built site to its folder on gh-pages and prune deleted refs.
 
     Nothing is written to the remote if the ref is ignored or the publish fails before
@@ -239,7 +240,7 @@ def publish(site, ref_type, ref_name, remote="origin", ignore_file=IGNORE_FILE, 
     return removed
 
 
-def main(argv=None):
+def main(argv: Optional[List[str]] = None) -> None:
     """Command-line entry point for `tts-docs-publish`.
 
     Args:

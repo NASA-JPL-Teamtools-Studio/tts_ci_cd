@@ -58,6 +58,9 @@ tts-pip-audit-report = "tts_ci_cd.pip_audit_report:main"
 tts-write-agent-pointer = "tts_ci_cd.write_agent_pointer:main"
 tts-validate-agent-pointers = "tts_ci_cd.validate_agent_pointers:main"
 
+[project.optional-dependencies]
+docs = ["mkdocstrings[python]>=1.0,<2"]
+
 [project.entry-points."mkdocs.plugins"]
 tts-github-links = "tts_ci_cd.documentation.mkdocs_plugins.github_links:GitHubLinksPlugin"
 
