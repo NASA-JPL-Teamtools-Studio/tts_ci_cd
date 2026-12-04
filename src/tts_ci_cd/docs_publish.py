@@ -1,16 +1,18 @@
 """Publish a built MkDocs site to gh-pages, one folder per branch or tag, with a root index.
 
-This command publishes only. It does not build the site, so run the build first:
-
-    mkdocs build --strict --site-dir site
-    tts-docs-publish --ref-type branch --ref-name "$BRANCH" --site site
+This command only publishes. It doesn't build the site. The nominal way to run it is a
+GitHub Action that builds with `mkdocs build --strict` and then calls this command. See
+the `publish_docs.yml` workflow in any TTS repo that has docs, such as oco2_events or
+tts_events, for an example.
 
 Publishing does the following, in order:
 
 1. Reads the live branch and tag names from the remote. If none are found, it stops
    without changing anything.
 2. Clones gh-pages (or creates it if the remote doesn't have it yet).
-3. Reads manifest.json, which maps each folder to the ref it was published from.
+3. Reads manifest.json from the gh-pages branch. The file isn't kept in source repos. The
+   first publish creates it, and every publish rewrites it. If it's missing, the manifest
+   starts empty.
 4. Prunes folders whose ref no longer exists on the remote. Folders that aren't in the
    manifest are left alone, so sites published before this command existed are safe.
 5. Replaces this ref's folder with the new site and records it in the manifest.
