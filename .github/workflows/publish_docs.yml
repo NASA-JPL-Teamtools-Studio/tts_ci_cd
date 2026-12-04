@@ -1,0 +1,65 @@
+name: Publish Docs
+
+on:
+  push:
+    branches: [ "**" ]
+    paths:
+      - "src/**"
+      - "docs/**"
+      - "mkdocs.yml"
+      - "pyproject.toml"
+      - ".github/workflows/publish_docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-gh-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build docs and publish to gh-pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Authenticate git for gh-pages push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$AUTH"
+          {
+            echo "GIT_CONFIG_COUNT=1"
+            echo "GIT_CONFIG_KEY_0=http.extraheader"
+            echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $AUTH"
+          } >> "$GITHUB_ENV"
+
+      - name: Install package with docs extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[docs]"
+
+      - name: Build site
+        run: mkdocs build --strict --site-dir site
+
+      - name: Publish to gh-pages
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          python -m tts_ci_cd.docs_publish \
+            --site site \
+            --ref-type branch \
+            --ref-name "$GITHUB_REF_NAME" \
+            --title "tts_ci_cd documentation"
