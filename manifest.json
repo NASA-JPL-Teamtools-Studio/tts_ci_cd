@@ -1,0 +1,12 @@
+{
+  "main": {
+    "published": "2026-12-04",
+    "ref": "main",
+    "type": "branch"
+  },
+  "muszynsk-docs-publish-index": {
+    "published": "2026-12-04",
+    "ref": "muszynsk/docs-publish-index",
+    "type": "branch"
+  }
+}
