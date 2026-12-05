@@ -137,7 +137,7 @@ jobs:
   # ---- 4. AGENTIC STANDARDS (opt-in) ----
   agentic-standards:
     name: Agentic standards
-    if: inputs.enforce_agentic_standards
+    if: inputs.enforce_agentic_standards || github.repository == 'NASA-JPL-Teamtools-Studio/tts_ci_cd'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
