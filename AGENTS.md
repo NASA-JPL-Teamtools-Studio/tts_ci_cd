@@ -74,3 +74,7 @@ dev/              ← workspace root
   nisar/          ← group
     nisar_data_utils/
 ```
+
+## Agent pointers
+
+Issue tracker, adapted skills, and ownership for this repo are in `docs/agents/README.md`.

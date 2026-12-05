@@ -156,3 +156,30 @@ class TestUpsertComment:
 
         gpt.upsert_comment("o/r", 7, MARKER + "\nnew", gh=fake_gh)
         assert any(c[:2] == ["pr", "comment"] for c in calls)
+
+
+class TestStandardsTable:
+    def test_one_row_per_check_with_status_and_detail(self):
+        rows = [
+            {"check": "Pointer file exists", "ok": True, "detail": "docs/agents/README.md"},
+            {"check": "Required fields", "ok": False, "detail": "missing: Ownership:"},
+        ]
+        table = gpt.render_standards_table(rows)
+        assert "### 📋 Agentic standards" in table
+        assert "| Pointer file exists | 🟢 | docs/agents/README.md |" in table
+        assert "| Required fields | 🔴 | missing: Ownership: |" in table
+
+    def test_render_command_appends_standards_table_to_same_summary(self, tmp_path):
+        import json as _json
+        summary_dir = tmp_path / "summaries"
+        summary_dir.mkdir()
+        (summary_dir / "summary-3.14.json").write_text(_json.dumps(TestRenderTable()._summary("3.14")))
+        standards = tmp_path / "standards.json"
+        standards.write_text(_json.dumps([{"check": "Pointer file exists", "ok": True, "detail": "ok"}]))
+        out = tmp_path / "step.md"
+        code = gpt.main(["render", str(summary_dir), "--versions", "3.14", "--report-base-url", "https://x.test",
+                         "--step-summary", str(out), "--standards", str(standards)])
+        text = out.read_text()
+        assert code == 0
+        assert text.index(MARKER) < text.index("### 📋 Agentic standards")
+        assert "| **3.14** |" in text

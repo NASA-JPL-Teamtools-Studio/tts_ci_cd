@@ -7,6 +7,11 @@ on:
         description: 'The import name of the Python package'
         required: true
         type: string
+      enforce_agentic_standards:
+        description: 'Fail the run if this repo does not meet the agent pointer standards'
+        required: false
+        type: boolean
+        default: false
   pull_request:
     branches: [ main ]
     types: [opened, synchronize, reopened] 
@@ -129,10 +134,46 @@ jobs:
           path: artifacts/
           retention-days: 1
 
-  # ---- 4. SUMMARY: JOB SUMMARY AND PR COMMENT ----
+  # ---- 4. AGENTIC STANDARDS (opt-in) ----
+  agentic-standards:
+    name: Agentic standards
+    if: inputs.enforce_agentic_standards || github.repository == 'NASA-JPL-Teamtools-Studio/tts_ci_cd'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          path: caller
+
+      - name: Check out tts_ci_cd at the workflow's commit
+        uses: actions/checkout@v4
+        with:
+          repository: NASA-JPL-Teamtools-Studio/tts_ci_cd
+          ref: ${{ github.job_workflow_sha }}
+          path: tts-ci-cd-src
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check agent pointer standards
+        run: |
+          mkdir -p standards
+          PYTHONPATH=tts-ci-cd-src/src python -m tts_ci_cd.validate_agent_pointers --repo caller --json standards/agentic-standards.json
+
+      - name: Upload standards
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentic-standards
+          path: standards/
+          retention-days: 1
+
+  # ---- 5. SUMMARY: JOB SUMMARY AND PR COMMENT ----
   summary:
     name: Results summary
-    needs: test
+    needs: [test, agentic-standards]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -155,6 +196,13 @@ jobs:
           path: incoming-reports
           merge-multiple: true
 
+      - name: Download Agentic Standards
+        if: needs.agentic-standards.result != 'skipped'
+        uses: actions/download-artifact@v4
+        with:
+          name: agentic-standards
+          path: standards
+
       - name: Render Results Table
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -163,12 +211,14 @@ jobs:
           REPO_NAME: ${{ github.event.repository.name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          STANDARDS=""
+          if [ -f standards/agentic-standards.json ]; then STANDARDS="--standards standards/agentic-standards.json"; fi
           if [ -n "$PR_NUMBER" ]; then
             BASE="https://$OWNER.github.io/$REPO_NAME/pr-$PR_NUMBER"
-            tts-pr-table render incoming-reports/machine --report-base-url "$BASE" --repo "$REPO" --pr "$PR_NUMBER"
+            tts-pr-table render incoming-reports/machine --report-base-url "$BASE" $STANDARDS --repo "$REPO" --pr "$PR_NUMBER"
           else
             BASE="https://$OWNER.github.io/$REPO_NAME/main"
-            tts-pr-table render incoming-reports/machine --report-base-url "$BASE"
+            tts-pr-table render incoming-reports/machine --report-base-url "$BASE" $STANDARDS
           fi
 
   # ---- 5. DEPLOY TO PAGES ----
