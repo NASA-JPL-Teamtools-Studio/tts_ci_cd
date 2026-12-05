@@ -1,6 +1,6 @@
 # tts_ci_cd
 
-`tts_ci_cd` is the CI/CD and developer-tooling layer of Teamtools Studio. It ships command-line tools, Sphinx build automation, packaging helpers, and AI skill playbooks that standardize how TTS libraries are built, tested, deployed, and maintained across a multi-repo workspace.
+`tts_ci_cd` is the CI/CD and developer-tooling layer of Teamtools Studio. It ships command-line tools, packaging helpers, and AI skill playbooks that standardize how TTS libraries are built, tested, deployed, and maintained across a multi-repo workspace.
 
 ## Language
 
