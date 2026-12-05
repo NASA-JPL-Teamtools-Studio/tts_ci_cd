@@ -45,11 +45,11 @@ Homepage = "https://github.com/NASA-JPL-Teamtools-Studio/tts_ci_cd"
 
 [project.scripts]
 tts-git-dashboard = "tts_ci_cd.git_dashboard:main"
-tts-dependency-audit = "tts_ci_cd.dependency_audit:audit_libraries"
 tts-dev-setup = "tts_ci_cd.dev_setup:main"
 tts-demosat-dev-setup = "tts_ci_cd.demosat_dev_setup:main"
 tts-docs-publish = "tts_ci_cd.docs_publish:main"
 tts-deploy-lib = "tts_ci_cd.deploy_lib:main"
+tts-ctx = "tts_ci_cd.ctx.cli:main"
 tts-pip-audit-report = "tts_ci_cd.pip_audit_report:main"
 tts-pr-table = "tts_ci_cd.generate_pr_table:main"
 tts-write-agent-pointer = "tts_ci_cd.write_agent_pointer:main"
