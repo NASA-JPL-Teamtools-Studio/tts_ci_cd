@@ -141,6 +141,13 @@ def render_table(summaries, versions, report_base_url):
     return "\n".join(lines)
 
 
+def render_standards_table(rows):
+    """Render the agentic-standards checks as a table with one row per check."""
+    lines = ["### 📋 Agentic standards", "", "| Check | Status | Detail |", "|:---|:---:|:---|"]
+    lines.extend("| {} | {} | {} |".format(r["check"], EMOJI["green" if r["ok"] else "red"], r["detail"]) for r in rows)
+    return "\n".join(lines)
+
+
 def load_summaries(summary_dir, versions):
     """Map each version to its summary dict, or None if its summary file is absent."""
     d = Path(summary_dir)
@@ -196,6 +203,7 @@ def main(argv=None):
     r.add_argument("--step-summary", default=os.environ.get("GITHUB_STEP_SUMMARY"))
     r.add_argument("--repo")
     r.add_argument("--pr", type=int)
+    r.add_argument("--standards", help="JSON rows from validate_agent_pointers --json, rendered as a second table")
 
     args = parser.parse_args(argv)
     if args.command is None:
@@ -208,6 +216,8 @@ def main(argv=None):
 
     versions = [v.strip() for v in args.versions.split(",") if v.strip()]
     table = render_table(load_summaries(args.summary_dir, versions), versions, args.report_base_url)
+    if args.standards:
+        table += "\n\n" + render_standards_table(json.loads(Path(args.standards).read_text()))
     if args.step_summary:
         with open(args.step_summary, "a") as handle:
             handle.write(table + "\n")
