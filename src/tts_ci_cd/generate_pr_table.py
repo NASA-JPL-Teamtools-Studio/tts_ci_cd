@@ -75,7 +75,8 @@ def read_bandit(path):
 
 def read_pip_audit(path):
     """Count known vulnerabilities across all dependencies in a pip-audit JSON report."""
-    dependencies = json.loads(Path(path).read_text())["dependencies"]
+    data = json.loads(Path(path).read_text())
+    dependencies = data if isinstance(data, list) else data["dependencies"]
     return {"vulnerabilities": sum(len(d.get("vulns", [])) for d in dependencies)}
 
 

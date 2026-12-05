@@ -76,6 +76,12 @@ class TestReadReports:
         assert gpt.read_pip_audit(path) == {"vulnerabilities": 3}
 
 
+    def test_pip_audit_accepts_bare_list_from_old_pip_audit(self, tmp_path):
+        data = [{"name": "a", "version": "1", "vulns": [{"id": "X"}]}, {"name": "b", "version": "2", "vulns": []}]
+        path = _write(tmp_path / "audit.json", json.dumps(data))
+        assert gpt.read_pip_audit(path) == {"vulnerabilities": 1}
+
+
 class TestCollect:
     def test_missing_report_is_null_not_zero(self, tmp_path):
         summary = gpt.collect("3.14", tmp_path)
