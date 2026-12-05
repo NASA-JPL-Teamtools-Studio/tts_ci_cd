@@ -1,0 +1,27 @@
+{
+  "main": {
+    "published": "2026-12-05",
+    "ref": "main",
+    "type": "branch"
+  },
+  "muszynsk-agentic-standards": {
+    "published": "2026-12-05",
+    "ref": "muszynsk/agentic-standards",
+    "type": "branch"
+  },
+  "muszynsk-docs-publish-index": {
+    "published": "2026-12-04",
+    "ref": "muszynsk/docs-publish-index",
+    "type": "branch"
+  },
+  "muszynsk-public-docs-reusable": {
+    "published": "2026-12-05",
+    "ref": "muszynsk/public-docs-reusable",
+    "type": "branch"
+  },
+  "muszynsk-repo-cleanup": {
+    "published": "2026-12-05",
+    "ref": "muszynsk/repo-cleanup",
+    "type": "branch"
+  }
+}
