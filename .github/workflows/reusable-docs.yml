@@ -18,6 +18,11 @@ on:
         required: false
         type: string
         default: "ubuntu-latest"
+      docs_title:
+        description: "Heading for the root index page (defaults to the ref name)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -55,16 +60,21 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Install docs dependencies
+        env:
+          TTS_CI_CD_VERSION: ${{ inputs.tts_ci_cd_version }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install \
-            "mkdocs>=1.6,<2" "mkdocs-mermaid2-plugin>=1.2,<2" "mkdocs-include-markdown-plugin>=7.3,<8" \
-            "tts-ci-cd==${{ inputs.tts_ci_cd_version }}"
+          if [ "$GITHUB_REPOSITORY" = "NASA-JPL-Teamtools-Studio/tts_ci_cd" ]; then
+            python -m pip install ".[docs]"
+          else
+            python -m pip install "tts-ci-cd[docs]==$TTS_CI_CD_VERSION" "mkdocs-mermaid2-plugin>=1.2,<2" "mkdocs-include-markdown-plugin>=7.3,<8"
+          fi
 
       - name: Build and publish
         env:
           GITHUB_REF_NAME: ${{ github.ref_name }}
           GITHUB_REF_TYPE: ${{ github.ref_type }}
+          DOCS_TITLE: ${{ inputs.docs_title }}
         run: |
           mkdocs build
-          tts-docs-publish --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME"
+          tts-docs-publish --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME" ${DOCS_TITLE:+--title "$DOCS_TITLE"}
