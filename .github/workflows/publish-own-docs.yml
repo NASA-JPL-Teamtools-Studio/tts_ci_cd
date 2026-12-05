@@ -1,4 +1,4 @@
-name: Publish Docs
+name: Publish Own Docs
 
 on:
   push:
@@ -8,14 +8,15 @@ on:
       - "docs/**"
       - "mkdocs.yml"
       - "pyproject.toml"
-      - ".github/workflows/publish_docs.yml"
-      - ".github/workflows/reusable-docs.yml"
+      - ".github/workflows/publish-own-docs.yml"
+      - ".github/workflows/shared-docs-publish.yml"
   workflow_dispatch:
 
 jobs:
   publish:
-    uses: ./.github/workflows/reusable-docs.yml
+    uses: ./.github/workflows/shared-docs-publish.yml
     with:
+      install_from_checkout: true
       docs_title: "tts_ci_cd documentation"
     permissions:
       contents: write

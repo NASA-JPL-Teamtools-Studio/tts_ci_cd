@@ -1,13 +1,23 @@
-name: Publish Docs (reusable)
+name: Shared Docs Publish
 
 on:
   workflow_call:
     inputs:
       tts_ci_cd_version:
-        description: "tts-ci-cd version to install (provides tts-docs-publish)"
+        description: "tts-ci-cd version to install from the package index (provides tts-docs-publish)"
         required: false
         type: string
         default: "0.3.2"
+      install_from_checkout:
+        description: "Install tts-ci-cd from the calling repo's checkout instead of the index (only for tts_ci_cd itself)"
+        required: false
+        type: boolean
+        default: false
+      pip_index_url:
+        description: "Package index used for pip installs"
+        required: false
+        type: string
+        default: "https://pypi.org/simple"
       python_version:
         description: "Python version to build the docs with"
         required: false
@@ -59,12 +69,14 @@ jobs:
             echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $AUTH"
           } >> "$GITHUB_ENV"
 
-      - name: Install docs dependencies
+      - name: Install tts-ci-cd and docs dependencies
         env:
+          PIP_INDEX_URL: ${{ inputs.pip_index_url }}
           TTS_CI_CD_VERSION: ${{ inputs.tts_ci_cd_version }}
+          INSTALL_FROM_CHECKOUT: ${{ inputs.install_from_checkout }}
         run: |
           python -m pip install --upgrade pip
-          if [ "$GITHUB_REPOSITORY" = "NASA-JPL-Teamtools-Studio/tts_ci_cd" ]; then
+          if [ "$INSTALL_FROM_CHECKOUT" = "true" ]; then
             python -m pip install ".[docs]"
           else
             python -m pip install "tts-ci-cd[docs]==$TTS_CI_CD_VERSION" "mkdocs-mermaid2-plugin>=1.2,<2" "mkdocs-include-markdown-plugin>=7.3,<8"
