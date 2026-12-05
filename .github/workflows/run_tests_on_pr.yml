@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.6", "3.7", "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.6", "3.7", "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     
     env:
       SETUPTOOLS_SCM_PRETEND_VERSION: "1.0.0.dev0"
@@ -40,7 +40,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # ---- 1. MODERN PYTHON HANDLING (3.8 to 3.14) ----
+      # ---- 1. MODERN PYTHON HANDLING (3.8 to 3.15) ----
       - name: Setup Modern Python
         if: matrix.python-version != '3.6' && matrix.python-version != '3.7'
         uses: actions/setup-python@v5
@@ -59,7 +59,7 @@ jobs:
           
           # Security Scanning (Bandit)
           bandit -r src/ -f html -o artifacts/html/security-report-${{ matrix.python-version }}.html || true
-          bandit -r src/ -f xml -o artifacts/machine/security-results-${{ matrix.python-version }}.xml || true
+          bandit -r src/ -f json -o artifacts/machine/security-results-${{ matrix.python-version }}.json || true
           
           # Dependency Audit (Using redirection '>' for universal version compatibility)
           pip-audit -f json > artifacts/machine/security-audit-${{ matrix.python-version }}.json || true
@@ -74,6 +74,12 @@ jobs:
             --cov-report=term \
             --cov-report=xml:artifacts/machine/coverage-${{ matrix.python-version }}.xml \
             --cov-report=html:artifacts/html/coverage-html-${{ matrix.python-version }}
+
+      - name: Collect Results (Modern)
+        if: always() && matrix.python-version != '3.6' && matrix.python-version != '3.7'
+        run: |
+          mkdir -p artifacts/machine
+          tts-pr-table collect ${{ matrix.python-version }} artifacts/machine
 
       # ---- 2. LEGACY PYTHON HANDLING (3.6 and 3.7) ----
       - name: Test & Audit (Legacy)
@@ -97,7 +103,7 @@ jobs:
               fi && \
               pip install . && \
               bandit -r src/ -f html -o artifacts/html/security-report-${{ matrix.python-version }}.html || true && \
-              bandit -r src/ -f xml -o artifacts/machine/security-results-${{ matrix.python-version }}.xml || true && \
+              bandit -r src/ -f json -o artifacts/machine/security-results-${{ matrix.python-version }}.json || true && \
               # Using redirection for pip-audit to fix 'unrecognized arguments' on older pip-audit versions
               pip-audit -f json > artifacts/machine/security-audit-${{ matrix.python-version }}.json || true && \
               tts-pip-audit-report artifacts/machine/security-audit-${{ matrix.python-version }}.json artifacts/html/security-audit-${{ matrix.python-version }}.html artifacts/html/security-audit-${{ matrix.python-version }}.yml && \
@@ -108,7 +114,9 @@ jobs:
                 --cov=\"\$INSTALLED_PATH\" \
                 --cov-report=term \
                 --cov-report=xml:artifacts/machine/coverage-${{ matrix.python-version }}.xml \
-                --cov-report=html:artifacts/html/coverage-html-${{ matrix.python-version }}
+                --cov-report=html:artifacts/html/coverage-html-${{ matrix.python-version }} ; rc=\$? && \
+              tts-pr-table collect ${{ matrix.python-version }} artifacts/machine ; \
+              exit \$rc
             "
           sudo chown -R $USER:$USER "$GITHUB_WORKSPACE"
 
@@ -121,52 +129,49 @@ jobs:
           path: artifacts/
           retention-days: 1
 
-      # ---- 4. STATUS HANDLING ----
-      - name: Save Job Status
-        if: always()
-        run: echo "${{ matrix.python-version }}|${{ job.status }}" > status-${{ matrix.python-version }}.txt
-
-      - name: Upload Job Status
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: status-py${{ matrix.python-version }}
-          path: status-${{ matrix.python-version }}.txt
-          retention-days: 1
-
-  # ---- 5. PR COMMENT AGGREGATION ----
-  comment:
-    name: Post PR Comment
+  # ---- 4. SUMMARY: JOB SUMMARY AND PR COMMENT ----
+  summary:
+    name: Results summary
     needs: test
-    if: always() && github.event_name == 'pull_request'
+    if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Download Status Artifacts
+      - name: Check out tts_ci_cd at the workflow's commit
+        uses: actions/checkout@v4
+        with:
+          repository: NASA-JPL-Teamtools-Studio/tts_ci_cd
+          ref: ${{ github.job_workflow_sha }}
+          path: tts-ci-cd-src
+
+      - name: Install tts-pr-table
+        run: python -m pip install --no-deps ./tts-ci-cd-src defusedxml
+        env:
+          SETUPTOOLS_SCM_PRETEND_VERSION: "1.0.0.dev0"
+
+      - name: Download Results
         uses: actions/download-artifact@v4
         with:
-          pattern: status-py*
+          pattern: test-artifacts-py*
+          path: incoming-reports
           merge-multiple: true
 
-      - name: Generate Markdown Table
-        run: |
-          echo "### 🧪 Python CI/CD Results" > pr_message.md
-          echo "" >> pr_message.md
-          echo "| Version | Status | Tests | Coverage | Security | Audit |" >> pr_message.md
-          echo "|---|---|---|---|---|---|" >> pr_message.md
-
-          for file in $(ls status-*.txt | sort -V); do
-            IFS='|' read -r version status < "$file"
-            icon=$([ "$status" = "success" ] && echo "✅" || echo "❌")
-            base_url="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/html"
-            
-            echo "| **$version** | $icon | [Tests]($base_url/report-$version.html) | [Coverage]($base_url/coverage-html-$version/index.html) | [Bandit]($base_url/security-report-$version.html) | [Audit]($base_url/security-audit-$version.html) |" >> pr_message.md
-          done
-          
-          gh pr comment ${{ github.event.pull_request.number }} --body-file pr_message.md --repo ${{ github.repository }}
+      - name: Render Results Table
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -n "$PR_NUMBER" ]; then
+            BASE="https://$OWNER.github.io/$REPO_NAME/pr-$PR_NUMBER"
+            tts-pr-table render incoming-reports/machine --report-base-url "$BASE" --repo "$REPO" --pr "$PR_NUMBER"
+          else
+            BASE="https://$OWNER.github.io/$REPO_NAME/main"
+            tts-pr-table render incoming-reports/machine --report-base-url "$BASE"
+          fi
 
-  # ---- 6. DEPLOY TO PAGES ----
+  # ---- 5. DEPLOY TO PAGES ----
   publish-reports:
     name: Publish to gh-pages
     needs: test

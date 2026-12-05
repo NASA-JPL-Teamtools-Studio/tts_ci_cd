@@ -1,0 +1,22 @@
+name: Publish Docs
+
+on:
+  push:
+    branches: [ "**" ]
+    paths:
+      - "src/**"
+      - "docs/**"
+      - "mkdocs.yml"
+      - "pyproject.toml"
+      - ".github/workflows/publish-docs.yml"
+      - ".github/workflows/tts-publish-docs.yml"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    uses: ./.github/workflows/tts-publish-docs.yml
+    with:
+      install_from_checkout: true
+      docs_title: "tts_ci_cd documentation"
+    permissions:
+      contents: write

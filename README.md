@@ -31,7 +31,6 @@ A number of command line tools are provided in this library.
     * Latest versions deployed to pypi and any artifactory locations configured in `.tts_config/deploy_locations.yaml`
     * Summary of git status
 * *tts-dev-setup*: Clones, editably installs, and runs unit tests for any TTS library and its TTS dependencies (or all of them). Bootstrap to get a new development environment set up within ~5 minutes.
-* *tts-doc-builder*: Builds `gh-pages` branch by checking out each active branch and every tag in the repo (except those configured to be ignored). Builds landing page for repo docs. Deploys to gh
 * *tts-deploy-lib*: Deploys library to pypi or artifactory.
 
 ## Configuration

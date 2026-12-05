@@ -1,7 +1,7 @@
 """Repository manager for TTS CI/CD tools.
 
 This module provides a base class for managing Git repositories,
-which is used by both DocBuilder and DevSetup.
+which is used by DevSetup.
 """
 
 import sys
