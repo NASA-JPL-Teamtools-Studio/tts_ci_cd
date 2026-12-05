@@ -1,4 +1,4 @@
-name: Shared Docs Publish
+name: TTS Publish Docs
 
 on:
   workflow_call:
