@@ -77,4 +77,6 @@ jobs:
           DOCS_TITLE: ${{ inputs.docs_title }}
         run: |
           mkdocs build
-          tts-docs-publish --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME" ${DOCS_TITLE:+--title "$DOCS_TITLE"}
+          TITLE_ARGS=()
+          if [ -n "$DOCS_TITLE" ]; then TITLE_ARGS=(--title "$DOCS_TITLE"); fi
+          tts-docs-publish --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME" "${TITLE_ARGS[@]}"
