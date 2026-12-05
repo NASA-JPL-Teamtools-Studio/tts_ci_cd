@@ -305,7 +305,7 @@ class DocBuilder(RepoManager):
         docker_base_image = os.environ.get("TTS_DOC_BUILDER_PYTHON_IMAGE", "python:3.13-slim")
         dockerfile_content = f"""FROM {docker_base_image}
 
-# Set environment variables for better network behavior
+# Configure environment variables for better network behavior
 ENV PIP_DEFAULT_TIMEOUT=100 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -323,7 +323,7 @@ RUN mkdir -p /root/.ssh && \
     echo "StrictHostKeyChecking no" > /root/.ssh/config && \
     chmod 600 /root/.ssh/config
 
-# Set working directory
+# Configure working directory
 WORKDIR /workspace
 
 # NOTE: Python dependencies will be installed at runtime, not during image build
@@ -481,7 +481,6 @@ WORKDIR /workspace
         setup_script_path = Path(self.temp_dir) / f"setup_{repo_dir.name}.sh"
         with open(setup_script_path, "w") as f:
             f.write(setup_script)
-        os.chmod(setup_script_path, 0o755)  # Make executable
         
         volumes[str(setup_script_path)] = {'bind': '/setup.sh', 'mode': 'ro'}
         

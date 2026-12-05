@@ -270,6 +270,14 @@ def check_pypi_exists(package_name):
     pypi_cache[package_name] = exists
     return exists
 
+def _safe_extract(tar, dest):
+    root = os.path.realpath(dest)
+    for member in tar.getmembers():
+        target = os.path.realpath(os.path.join(root, member.name))
+        if os.path.commonpath([root, target]) != root or member.issym() or member.islnk():
+            raise ValueError("unsafe archive member: {}".format(member.name))
+    tar.extractall(path=root)  # nosec B202 - every member is validated above
+
 def copy_file_from_container(container, src_path, dest_path):
     try:
         stream, stat = container.get_archive(src_path)
@@ -277,7 +285,7 @@ def copy_file_from_container(container, src_path, dest_path):
         for chunk in stream: file_obj.write(chunk)
         file_obj.seek(0)
         with tarfile.open(fileobj=file_obj) as tar:
-            tar.extractall(path=os.path.dirname(dest_path))
+            _safe_extract(tar, os.path.dirname(dest_path))
             extracted_path = os.path.join(os.path.dirname(dest_path), os.path.basename(src_path))
             if os.path.exists(extracted_path) and extracted_path != dest_path:
                  if os.path.exists(dest_path): os.remove(dest_path)
@@ -292,7 +300,7 @@ def extract_folder_from_container(container, src_path, dest_folder):
         for chunk in stream: file_obj.write(chunk)
         file_obj.seek(0)
         with tarfile.open(fileobj=file_obj) as tar:
-            tar.extractall(path=dest_folder)
+            _safe_extract(tar, dest_folder)
         expected_name = os.path.basename(src_path)
         full_path = os.path.join(dest_folder, expected_name)
         return full_path if os.path.exists(full_path) else None
@@ -536,13 +544,13 @@ def run_matrix(target_versions, target_graph):
                     lib_detail_dir = os.path.join(details_root, version, lib_name)
                     os.makedirs(lib_detail_dir, exist_ok=True)
                     cov_pct = parse_coverage_percent(test_logs)
-                    extracted_path = extract_folder_from_container(container, "/tmp/cov_html", lib_detail_dir)
+                    extracted_path = extract_folder_from_container(container, "/tmp/cov_html", lib_detail_dir)  # nosec B108 - path inside the container
                     if extracted_path:
                         final_cov = os.path.join(lib_detail_dir, "coverage")
                         if os.path.exists(final_cov): shutil.rmtree(final_cov)
                         os.rename(extracted_path, final_cov)
                     
-                    copy_file_from_container(container, "/tmp/freeze.txt", os.path.join(lib_detail_dir, "freeze.txt"))
+                    copy_file_from_container(container, "/tmp/freeze.txt", os.path.join(lib_detail_dir, "freeze.txt"))  # nosec B108 - path inside the container
                     freeze_content = open(os.path.join(lib_detail_dir, "freeze.txt")).read() if os.path.exists(os.path.join(lib_detail_dir, "freeze.txt")) else ""
                     
                     container_logs_raw = container.logs().decode('utf-8', errors='replace')

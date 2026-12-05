@@ -362,7 +362,7 @@ class IndexDB:
         dump_dir.mkdir(parents=True, exist_ok=True)
         tables = ["repos", "classes", "symbols", "inheritance", "modules", "imports"]
         for table in tables:
-            cursor = self.conn.execute(f"SELECT * FROM {table}")
+            cursor = self.conn.execute(f"SELECT * FROM {table}")  # nosec B608 - table names come from a fixed tuple
             rows = cursor.fetchall()
             cols = [d[0] for d in cursor.description]
             csv_path = dump_dir / f"{table}.csv"
