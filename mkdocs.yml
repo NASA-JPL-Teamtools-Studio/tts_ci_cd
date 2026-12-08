@@ -17,6 +17,8 @@ plugins:
       repo_url: https://github.com/NASA-JPL-Teamtools-Studio/tts_ci_cd
       branch: auto
       docs_dir: docs
+  - tts-version-selector:
+      label: Version
 nav:
   - Home: index.md
   - Agent skills: agents/README.md
