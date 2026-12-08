@@ -248,6 +248,38 @@ jobs:
           pattern: test-artifacts-py*
           path: incoming-reports
           merge-multiple: true
+      - name: Write results index
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import html, os, re
+          root = "incoming-reports"
+          found = []
+          for base, _, names in os.walk(root):
+              for name in names:
+                  found.append(os.path.relpath(os.path.join(base, name), root).replace(os.sep, "/"))
+          coverage_index = re.compile(r"^html/coverage-html-[^/]+/index\.html$")
+          def is_report(f):
+              if not (f.startswith("html/") and f.endswith(".html")):
+                  return False
+              return "/" not in f[len("html/"):] or bool(coverage_index.match(f))
+          html_links = sorted(f for f in found if is_report(f))
+          machine_links = sorted(f for f in found if f.startswith("machine/"))
+          def items(paths):
+              return "\n".join('<li><a href="{0}">{0}</a></li>'.format(html.escape(p)) for p in paths) or "<li>none</li>"
+          page = (
+              "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Test results</title></head><body>\n"
+              "<h1>Test results</h1>\n"
+              "<p>Commit <code>{}</code>, run <a href=\"{}\">{}</a></p>\n"
+              "<h2>HTML reports</h2>\n<ul>\n{}\n</ul>\n"
+              "<h2>Machine-readable</h2>\n<ul>\n{}\n</ul>\n"
+              "</body></html>\n"
+          ).format(html.escape(os.environ["COMMIT"]), html.escape(os.environ["RUN_URL"]),
+                   html.escape(os.environ["RUN_URL"]), items(html_links), items(machine_links))
+          open(os.path.join(root, "index.html"), "w").write(page)
+          PY
       - name: Deploy
         uses: JamesIves/github-pages-deploy-action@v4
         with:
