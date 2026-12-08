@@ -223,10 +223,10 @@ jobs:
           STANDARDS=""
           if [ -f standards/agentic-standards.json ]; then STANDARDS="--standards standards/agentic-standards.json"; fi
           if [ -n "$PR_NUMBER" ]; then
-            BASE="https://$OWNER.github.io/$REPO_NAME/pr-$PR_NUMBER"
+            BASE="https://$OWNER.github.io/$REPO_NAME/test_artifacts/pr-$PR_NUMBER"
             tts-pr-table render incoming-reports/machine --report-base-url "$BASE" $STANDARDS --repo "$REPO" --pr "$PR_NUMBER"
           else
-            BASE="https://$OWNER.github.io/$REPO_NAME/main"
+            BASE="https://$OWNER.github.io/$REPO_NAME/test_artifacts/main"
             tts-pr-table render incoming-reports/machine --report-base-url "$BASE" $STANDARDS
           fi
 
@@ -253,7 +253,7 @@ jobs:
         with:
           branch: gh-pages
           folder: incoming-reports
-          target-folder: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
+          target-folder: ${{ github.event_name == 'pull_request' && format('test_artifacts/pr-{0}', github.event.pull_request.number) || 'test_artifacts/main' }}
           clean: false
           single-commit: true
 
