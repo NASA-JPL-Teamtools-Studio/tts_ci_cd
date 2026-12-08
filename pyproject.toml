@@ -63,6 +63,7 @@ docs = ["mkdocstrings[python]>=1.0,<2"]
 
 [project.entry-points."mkdocs.plugins"]
 tts-github-links = "tts_ci_cd.documentation.mkdocs_plugins.github_links:GitHubLinksPlugin"
+tts-version-selector = "tts_ci_cd.documentation.mkdocs_plugins.version_selector:VersionSelectorPlugin"
 
 [tool.setuptools.packages.find]
 where = ["src"]
