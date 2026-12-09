@@ -1,0 +1,52 @@
+{
+  "main": {
+    "published": "2026-12-08",
+    "ref": "main",
+    "type": "branch"
+  },
+  "muszynsk-declare-direct-deps": {
+    "published": "2026-12-09",
+    "ref": "muszynsk/declare-direct-deps",
+    "type": "branch"
+  },
+  "muszynsk-docs-publish-index": {
+    "published": "2026-12-04",
+    "ref": "muszynsk/docs-publish-index",
+    "type": "branch"
+  },
+  "muszynsk-docs-test-results": {
+    "published": "2026-12-08",
+    "ref": "muszynsk/docs-test-results",
+    "type": "branch"
+  },
+  "muszynsk-embed-test-results": {
+    "published": "2026-12-08",
+    "ref": "muszynsk/embed-test-results",
+    "type": "branch"
+  },
+  "muszynsk-repo-cleanup": {
+    "published": "2026-12-05",
+    "ref": "muszynsk/repo-cleanup",
+    "type": "branch"
+  },
+  "v0.3.3": {
+    "published": "2026-12-08",
+    "ref": "v0.3.3",
+    "type": "tag"
+  },
+  "v0.3.4": {
+    "published": "2026-12-08",
+    "ref": "v0.3.4",
+    "type": "tag"
+  },
+  "v0.3.5": {
+    "published": "2026-12-09",
+    "ref": "v0.3.5",
+    "type": "tag"
+  },
+  "v0.3.6": {
+    "published": "2026-12-09",
+    "ref": "v0.3.6",
+    "type": "tag"
+  }
+}

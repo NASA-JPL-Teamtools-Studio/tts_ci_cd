@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>API reference - tts_ci_cd</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../../assets/_mkdocstrings.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "API reference";
+        var mkdocs_page_input_path = "reference/docs_publish.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+<meta name="tts-page-url" content="reference/docs_publish/"></head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> tts_ci_cd
+        </a>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../test-results/">Test results</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../agents/">Agent skills</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">API reference</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish">docs_publish</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish.folder_for">folder_for</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish.is_ignored">is_ignored</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish.main">main</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish.prune">prune</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish.publish">publish</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish.read_ignore_patterns">read_ignore_patterns</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish.remote_refs">remote_refs</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tts_ci_cd.docs_publish.render_index">render_index</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">tts_ci_cd</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">API reference</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="docs-publish">Docs publish</h1>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="tts_ci_cd.docs_publish"></a>
+    <div class="doc doc-contents first">
+
+        <p>Publish a built MkDocs site to gh-pages, one folder per branch or tag, with a root index.</p>
+<p>This command only publishes. It doesn't build the site. The nominal way to run it is a
+GitHub Action that builds with <code>mkdocs build --strict</code> and then calls this command. See
+the <code>publish_docs.yml</code> workflow in any TTS repo that has docs, such as oco2_events or
+tts_events, for an example.</p>
+<p>Publishing does the following, in order:</p>
+<ol>
+<li>Reads the live branch and tag names from the remote. If none are found, it stops
+   without changing anything.</li>
+<li>Clones gh-pages (or creates it if the remote doesn't have it yet).</li>
+<li>Reads manifest.json from the gh-pages branch. The file isn't kept in source repos. The
+   first publish creates it, and every publish rewrites it. If it's missing, the manifest
+   starts empty.</li>
+<li>Prunes folders whose ref no longer exists on the remote. Folders that aren't in the
+   manifest are left alone, so sites published before this command existed are safe.</li>
+<li>Replaces this ref's folder with the new site and records it in the manifest.</li>
+<li>Rewrites the root index.html, which links every live ref that isn't ignored.</li>
+<li>Commits and pushes gh-pages as the github-actions bot.</li>
+</ol>
+<p>Refs matched by ci/docs_ignore_refs.txt are never published, pruned, or indexed. The
+gh-pages branch itself is always ignored.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tts_ci_cd.docs_publish.folder_for" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">folder_for</span><span class="p">(</span><span class="n">ref_name</span><span class="p">)</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the gh-pages folder name for a branch or tag.</p>
+
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Parameters:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+              <b><code>ref_name</code></b>
+                  (<code><span title="str">str</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>Branch or tag name, which may contain slashes.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Returns:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+<b><code>str</code></b>(                  <code><span title="str">str</span></code>
+)              –
+              <div class="doc-md-description">
+                <p>The name with "/" replaced by "-", so it's a single folder.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/tts_ci_cd/docs_publish.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">66</span>
+<span class="normal">67</span>
+<span class="normal">68</span>
+<span class="normal">69</span>
+<span class="normal">70</span>
+<span class="normal">71</span>
+<span class="normal">72</span>
+<span class="normal">73</span>
+<span class="normal">74</span>
+<span class="normal">75</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">folder_for</span><span class="p">(</span><span class="n">ref_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the gh-pages folder name for a branch or tag.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        ref_name: Branch or tag name, which may contain slashes.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: The name with "/" replaced by "-", so it's a single folder.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">ref_name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tts_ci_cd.docs_publish.is_ignored" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">is_ignored</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">patterns</span><span class="p">)</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return whether a branch or tag name is excluded from publishing.</p>
+<p>The gh-pages branch is always ignored.</p>
+
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Parameters:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+              <b><code>name</code></b>
+                  (<code><span title="str">str</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>Branch or tag name to check.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>patterns</code></b>
+                  (<code><span title="typing.Iterable">Iterable</span>[<span title="str">str</span>]</code>)
+              –
+              <div class="doc-md-description">
+                <p>fnmatch patterns from the ignore file.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Returns:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+<b><code>bool</code></b>(                  <code><span title="bool">bool</span></code>
+)              –
+              <div class="doc-md-description">
+                <p>True if the name is gh-pages or matches any pattern.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/tts_ci_cd/docs_publish.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 95</span>
+<span class="normal"> 96</span>
+<span class="normal"> 97</span>
+<span class="normal"> 98</span>
+<span class="normal"> 99</span>
+<span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_ignored</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">patterns</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return whether a branch or tag name is excluded from publishing.</span>
+
+<span class="sd">    The gh-pages branch is always ignored.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        name: Branch or tag name to check.</span>
+<span class="sd">        patterns: fnmatch patterns from the ignore file.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: True if the name is gh-pages or matches any pattern.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">name</span> <span class="o">==</span> <span class="n">PAGES_BRANCH</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">fnmatch</span><span class="o">.</span><span class="n">fnmatch</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">pattern</span><span class="p">)</span> <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="n">patterns</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tts_ci_cd.docs_publish.main" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">main</span><span class="p">(</span><span class="n">argv</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Command-line entry point for <code>tts-docs-publish</code>.</p>
+
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Parameters:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+              <b><code>argv</code></b>
+                  (<code><span title="typing.Optional">Optional</span>[<span title="typing.List">List</span>[<span title="str">str</span>]]</code>, default:
+                      <code>None</code>
+)
+              –
+              <div class="doc-md-description">
+                <p>Argument list to parse. Defaults to sys.argv when None.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<details class="options" open>
+  <summary>Options</summary>
+  <p>--site: Built site directory. Defaults to "site".
+--ref-type: "branch" or "tag". Required.
+--ref-name: Branch or tag name. Required.
+--remote: Remote to publish to. Defaults to "origin".
+--ignore-file: Ignore patterns file. Defaults to ci/docs_ignore_refs.txt.
+--title: Heading for the root index page. Defaults to the ref name.</p>
+</details>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/tts_ci_cd/docs_publish.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">argv</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Command-line entry point for `tts-docs-publish`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        argv: Argument list to parse. Defaults to sys.argv when None.</span>
+
+<span class="sd">    Options:</span>
+<span class="sd">        --site: Built site directory. Defaults to "site".</span>
+<span class="sd">        --ref-type: "branch" or "tag". Required.</span>
+<span class="sd">        --ref-name: Branch or tag name. Required.</span>
+<span class="sd">        --remote: Remote to publish to. Defaults to "origin".</span>
+<span class="sd">        --ignore-file: Ignore patterns file. Defaults to ci/docs_ignore_refs.txt.</span>
+<span class="sd">        --title: Heading for the root index page. Defaults to the ref name.</span>
+<span class="sd">    """</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"Publish a built MkDocs site to gh-pages."</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--site"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"site"</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"built MkDocs site directory"</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--ref-type"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"branch"</span><span class="p">,</span> <span class="s2">"tag"</span><span class="p">])</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--ref-name"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--remote"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"origin"</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--ignore-file"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">IGNORE_FILE</span><span class="p">))</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--title"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"title for the root index page"</span><span class="p">)</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">(</span><span class="n">argv</span><span class="p">)</span>
+    <span class="n">removed</span> <span class="o">=</span> <span class="n">publish</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">site</span><span class="p">),</span> <span class="n">args</span><span class="o">.</span><span class="n">ref_type</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">ref_name</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">remote</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">ignore_file</span><span class="p">),</span> <span class="n">args</span><span class="o">.</span><span class="n">title</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">removed</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Pruned: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">removed</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Published </span><span class="si">{}</span><span class="s2"> to </span><span class="si">{}</span><span class="s2">/"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">ref_name</span><span class="p">,</span> <span class="n">folder_for</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">ref_name</span><span class="p">)))</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tts_ci_cd.docs_publish.prune" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">prune</span><span class="p">(</span><span class="n">pages</span><span class="p">,</span> <span class="n">manifest</span><span class="p">,</span> <span class="n">live</span><span class="p">,</span> <span class="n">patterns</span><span class="p">)</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Remove folders whose ref is gone from the remote.</p>
+<p>Entries are removed from the manifest as well as from disk. Ignored refs are kept.</p>
+
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Parameters:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+              <b><code>pages</code></b>
+                  (<code><span title="pathlib.Path">Path</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>Path to the gh-pages checkout.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>manifest</code></b>
+                  (<code><span title="typing.Dict">Dict</span>[<span title="str">str</span>, <span title="typing.Dict">Dict</span>[<span title="str">str</span>, <span title="str">str</span>]]</code>)
+              –
+              <div class="doc-md-description">
+                <p>Dict mapping folder name to {"ref", "type", "published"}. Modified in place.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>live</code></b>
+                  (<code><span title="typing.Set">Set</span>[<span title="str">str</span>]</code>)
+              –
+              <div class="doc-md-description">
+                <p>Set of branch and tag names that still exist on the remote.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>patterns</code></b>
+                  (<code><span title="typing.List">List</span>[<span title="str">str</span>]</code>)
+              –
+              <div class="doc-md-description">
+                <p>fnmatch patterns for refs that must never be pruned.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Returns:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+                  <code><span title="typing.List">List</span>[<span title="str">str</span>]</code>
+              –
+              <div class="doc-md-description">
+                <p>list[str]: Names of the folders that were removed.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/tts_ci_cd/docs_publish.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span>
+<span class="normal">147</span>
+<span class="normal">148</span>
+<span class="normal">149</span>
+<span class="normal">150</span>
+<span class="normal">151</span>
+<span class="normal">152</span>
+<span class="normal">153</span>
+<span class="normal">154</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">prune</span><span class="p">(</span><span class="n">pages</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">manifest</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]],</span> <span class="n">live</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">patterns</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Remove folders whose ref is gone from the remote.</span>
+
+<span class="sd">    Entries are removed from the manifest as well as from disk. Ignored refs are kept.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pages: Path to the gh-pages checkout.</span>
+<span class="sd">        manifest: Dict mapping folder name to {"ref", "type", "published"}. Modified in place.</span>
+<span class="sd">        live: Set of branch and tag names that still exist on the remote.</span>
+<span class="sd">        patterns: fnmatch patterns for refs that must never be pruned.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        list[str]: Names of the folders that were removed.</span>
+<span class="sd">    """</span>
+    <span class="n">removed</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">folder</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">manifest</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+        <span class="k">if</span> <span class="n">is_ignored</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">],</span> <span class="n">patterns</span><span class="p">)</span> <span class="ow">or</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">]</span> <span class="ow">in</span> <span class="n">live</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">pages</span> <span class="o">/</span> <span class="n">folder</span><span class="p">,</span> <span class="n">ignore_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">del</span> <span class="n">manifest</span><span class="p">[</span><span class="n">folder</span><span class="p">]</span>
+        <span class="n">removed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">removed</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tts_ci_cd.docs_publish.publish" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">publish</span><span class="p">(</span><span class="n">site</span><span class="p">,</span> <span class="n">ref_type</span><span class="p">,</span> <span class="n">ref_name</span><span class="p">,</span> <span class="n">remote</span><span class="o">=</span><span class="s1">'origin'</span><span class="p">,</span> <span class="n">ignore_file</span><span class="o">=</span><span class="n">IGNORE_FILE</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Publish a built site to its folder on gh-pages and prune deleted refs.</p>
+<p>Nothing is written to the remote if the ref is ignored or the publish fails before
+the commit. The site must already be built, for example with <code>mkdocs build</code>.</p>
+
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Parameters:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+              <b><code>site</code></b>
+                  (<code><span title="pathlib.Path">Path</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>Path to the built site directory to publish.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>ref_type</code></b>
+                  (<code><span title="str">str</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>"branch" or "tag". Used to group the ref in the index.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>ref_name</code></b>
+                  (<code><span title="str">str</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>Branch or tag name. Its folder is <code>folder_for(ref_name)</code>.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>remote</code></b>
+                  (<code><span title="str">str</span></code>, default:
+                      <code>&#39;origin&#39;</code>
+)
+              –
+              <div class="doc-md-description">
+                <p>Name of a remote in the current repository (found by searching upward
+from the working directory).</p>
+              </div>
+            </li>
+            <li>
+              <b><code>ignore_file</code></b>
+                  (<code><span title="pathlib.Path">Path</span></code>, default:
+                      <code><span title="tts_ci_cd.docs_publish.IGNORE_FILE">IGNORE_FILE</span></code>
+)
+              –
+              <div class="doc-md-description">
+                <p>Path to the ignore file, relative to the working directory.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>title</code></b>
+                  (<code><span title="typing.Optional">Optional</span>[<span title="str">str</span>]</code>, default:
+                      <code>None</code>
+)
+              –
+              <div class="doc-md-description">
+                <p>Heading for the root index page. Defaults to the ref name.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Returns:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+                  <code><span title="typing.List">List</span>[<span title="str">str</span>]</code>
+              –
+              <div class="doc-md-description">
+                <p>list[str]: Names of the folders pruned during this publish. Empty if the ref</p>
+              </div>
+            </li>
+            <li>
+                  <code><span title="typing.List">List</span>[<span title="str">str</span>]</code>
+              –
+              <div class="doc-md-description">
+                <p>was ignored.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Raises:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+              –
+              <div class="doc-md-description">
+                <p>If the remote reports no branches or tags, so pruning would
+delete everything.</p>
+              </div>
+            </li>
+            <li>
+                  <code>GitCommandError</code>
+              –
+              <div class="doc-md-description">
+                <p>If the remote can't be reached or the push fails.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/tts_ci_cd/docs_publish.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
+<span class="normal">233</span>
+<span class="normal">234</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">publish</span><span class="p">(</span><span class="n">site</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">ref_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ref_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">remote</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"origin"</span><span class="p">,</span> <span class="n">ignore_file</span><span class="p">:</span> <span class="n">Path</span> <span class="o">=</span> <span class="n">IGNORE_FILE</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Publish a built site to its folder on gh-pages and prune deleted refs.</span>
+
+<span class="sd">    Nothing is written to the remote if the ref is ignored or the publish fails before</span>
+<span class="sd">    the commit. The site must already be built, for example with `mkdocs build`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        site: Path to the built site directory to publish.</span>
+<span class="sd">        ref_type: "branch" or "tag". Used to group the ref in the index.</span>
+<span class="sd">        ref_name: Branch or tag name. Its folder is `folder_for(ref_name)`.</span>
+<span class="sd">        remote: Name of a remote in the current repository (found by searching upward</span>
+<span class="sd">            from the working directory).</span>
+<span class="sd">        ignore_file: Path to the ignore file, relative to the working directory.</span>
+<span class="sd">        title: Heading for the root index page. Defaults to the ref name.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        list[str]: Names of the folders pruned during this publish. Empty if the ref</span>
+<span class="sd">        was ignored.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        RuntimeError: If the remote reports no branches or tags, so pruning would</span>
+<span class="sd">            delete everything.</span>
+<span class="sd">        git.exc.GitCommandError: If the remote can't be reached or the push fails.</span>
+<span class="sd">    """</span>
+    <span class="n">patterns</span> <span class="o">=</span> <span class="n">read_ignore_patterns</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">ignore_file</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">is_ignored</span><span class="p">(</span><span class="n">ref_name</span><span class="p">,</span> <span class="n">patterns</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">remote_url</span> <span class="o">=</span> <span class="n">Repo</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="n">search_parent_directories</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">remote</span><span class="p">(</span><span class="n">remote</span><span class="p">)</span><span class="o">.</span><span class="n">url</span>
+    <span class="n">live_heads</span><span class="p">,</span> <span class="n">live_tags</span> <span class="o">=</span> <span class="n">remote_refs</span><span class="p">(</span><span class="n">remote_url</span><span class="p">)</span>
+    <span class="n">live</span> <span class="o">=</span> <span class="n">live_heads</span> <span class="o">|</span> <span class="n">live_tags</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">live</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"remote reported no refs; refusing to prune"</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+        <span class="n">pages</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">PAGES_BRANCH</span> <span class="ow">in</span> <span class="n">live_heads</span><span class="p">:</span>
+            <span class="n">Repo</span><span class="o">.</span><span class="n">clone_from</span><span class="p">(</span><span class="n">remote_url</span><span class="p">,</span> <span class="n">pages</span><span class="p">,</span> <span class="n">branch</span><span class="o">=</span><span class="n">PAGES_BRANCH</span><span class="p">,</span> <span class="n">depth</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">repo</span> <span class="o">=</span> <span class="n">Repo</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="n">pages</span><span class="p">)</span>
+            <span class="n">repo</span><span class="o">.</span><span class="n">git</span><span class="o">.</span><span class="n">symbolic_ref</span><span class="p">(</span><span class="s2">"HEAD"</span><span class="p">,</span> <span class="s2">"refs/heads/"</span> <span class="o">+</span> <span class="n">PAGES_BRANCH</span><span class="p">)</span>
+        <span class="n">manifest_path</span> <span class="o">=</span> <span class="n">pages</span> <span class="o">/</span> <span class="n">MANIFEST</span>
+        <span class="n">manifest</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">manifest_path</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span> <span class="k">if</span> <span class="n">manifest_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="p">{}</span>
+        <span class="n">removed</span> <span class="o">=</span> <span class="n">prune</span><span class="p">(</span><span class="n">pages</span><span class="p">,</span> <span class="n">manifest</span><span class="p">,</span> <span class="n">live</span><span class="p">,</span> <span class="n">patterns</span><span class="p">)</span>
+        <span class="n">folder</span> <span class="o">=</span> <span class="n">folder_for</span><span class="p">(</span><span class="n">ref_name</span><span class="p">)</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">pages</span> <span class="o">/</span> <span class="n">folder</span><span class="p">,</span> <span class="n">ignore_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">copytree</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">site</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">pages</span> <span class="o">/</span> <span class="n">folder</span><span class="p">))</span>
+        <span class="n">manifest</span><span class="p">[</span><span class="n">folder</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"ref"</span><span class="p">:</span> <span class="n">ref_name</span><span class="p">,</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="n">ref_type</span><span class="p">,</span>
+            <span class="s2">"published"</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">"%Y-%m-</span><span class="si">%d</span><span class="s2">"</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="n">manifest_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+        <span class="p">(</span><span class="n">pages</span> <span class="o">/</span> <span class="s2">"index.html"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">render_index</span><span class="p">(</span><span class="n">title</span> <span class="ow">or</span> <span class="n">ref_name</span><span class="p">,</span> <span class="n">manifest</span><span class="p">,</span> <span class="n">patterns</span><span class="p">))</span>
+        <span class="p">(</span><span class="n">pages</span> <span class="o">/</span> <span class="s2">".nojekyll"</span><span class="p">)</span><span class="o">.</span><span class="n">touch</span><span class="p">()</span>
+        <span class="n">repo</span> <span class="o">=</span> <span class="n">Repo</span><span class="p">(</span><span class="n">pages</span><span class="p">)</span>
+        <span class="n">repo</span><span class="o">.</span><span class="n">git</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"-A"</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">repo</span><span class="o">.</span><span class="n">git</span><span class="o">.</span><span class="n">custom_environment</span><span class="p">(</span><span class="o">**</span><span class="n">BOT_IDENTITY</span><span class="p">):</span>
+            <span class="n">repo</span><span class="o">.</span><span class="n">git</span><span class="o">.</span><span class="n">commit</span><span class="p">(</span><span class="s2">"--allow-empty"</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"Publish docs for </span><span class="si">{}</span><span class="s2">; prune </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">removed</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"nothing"</span><span class="p">))</span>
+            <span class="n">repo</span><span class="o">.</span><span class="n">git</span><span class="o">.</span><span class="n">push</span><span class="p">(</span><span class="n">remote_url</span><span class="p">,</span> <span class="s2">"HEAD:"</span> <span class="o">+</span> <span class="n">PAGES_BRANCH</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">removed</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tts_ci_cd.docs_publish.read_ignore_patterns" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">read_ignore_patterns</span><span class="p">(</span><span class="n">ignore_file</span><span class="p">)</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Read the ignore patterns from a file, one fnmatch pattern per line.</p>
+<p>Blank lines and lines starting with "#" are skipped.</p>
+
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Parameters:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+              <b><code>ignore_file</code></b>
+                  (<code><span title="pathlib.Path">Path</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>Path to the ignore file. A missing file means no patterns.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Returns:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+                  <code><span title="typing.List">List</span>[<span title="str">str</span>]</code>
+              –
+              <div class="doc-md-description">
+                <p>list[str]: The patterns, in file order.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/tts_ci_cd/docs_publish.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">78</span>
+<span class="normal">79</span>
+<span class="normal">80</span>
+<span class="normal">81</span>
+<span class="normal">82</span>
+<span class="normal">83</span>
+<span class="normal">84</span>
+<span class="normal">85</span>
+<span class="normal">86</span>
+<span class="normal">87</span>
+<span class="normal">88</span>
+<span class="normal">89</span>
+<span class="normal">90</span>
+<span class="normal">91</span>
+<span class="normal">92</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_ignore_patterns</span><span class="p">(</span><span class="n">ignore_file</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Read the ignore patterns from a file, one fnmatch pattern per line.</span>
+
+<span class="sd">    Blank lines and lines starting with "#" are skipped.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        ignore_file: Path to the ignore file. A missing file means no patterns.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        list[str]: The patterns, in file order.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">ignore_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">ignore_file</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span> <span class="k">if</span> <span class="n">line</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)]</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tts_ci_cd.docs_publish.remote_refs" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">remote_refs</span><span class="p">(</span><span class="n">remote</span><span class="p">)</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>List the branch and tag names on a remote.</p>
+
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Parameters:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+              <b><code>remote</code></b>
+                  (<code><span title="str">str</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>Remote URL or name, passed straight to <code>git ls-remote</code>.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Returns:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+                  <code><span title="typing.Set">Set</span>[<span title="str">str</span>]</code>
+              –
+              <div class="doc-md-description">
+                <p>tuple[set[str], set[str]]: Branch names and tag names. Peeled tag entries</p>
+              </div>
+            </li>
+            <li>
+                  <code><span title="typing.Set">Set</span>[<span title="str">str</span>]</code>
+              –
+              <div class="doc-md-description">
+                <p>(ending in ^{}) are folded into their tag name.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Raises:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+                  <code>GitCommandError</code>
+              –
+              <div class="doc-md-description">
+                <p>If the remote can't be reached.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/tts_ci_cd/docs_publish.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">remote_refs</span><span class="p">(</span><span class="n">remote</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""List the branch and tag names on a remote.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        remote: Remote URL or name, passed straight to `git ls-remote`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple[set[str], set[str]]: Branch names and tag names. Peeled tag entries</span>
+<span class="sd">        (ending in ^{}) are folded into their tag name.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        git.exc.GitCommandError: If the remote can't be reached.</span>
+<span class="sd">    """</span>
+    <span class="n">heads</span><span class="p">,</span> <span class="n">tags</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(),</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">Git</span><span class="p">()</span><span class="o">.</span><span class="n">ls_remote</span><span class="p">(</span><span class="s2">"--heads"</span><span class="p">,</span> <span class="s2">"--tags"</span><span class="p">,</span> <span class="n">remote</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+        <span class="n">ref</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\t</span><span class="s2">"</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">ref</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"refs/heads/"</span><span class="p">):</span>
+            <span class="n">heads</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">ref</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"refs/heads/"</span><span class="p">):])</span>
+        <span class="k">elif</span> <span class="n">ref</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"refs/tags/"</span><span class="p">):</span>
+            <span class="n">tags</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">ref</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"refs/tags/"</span><span class="p">):]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"^</span><span class="si">{}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">heads</span><span class="p">,</span> <span class="n">tags</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tts_ci_cd.docs_publish.render_index" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">render_index</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">manifest</span><span class="p">,</span> <span class="n">patterns</span><span class="p">)</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Render the root index.html that links every published, non-ignored ref.</p>
+<p>Branches are listed before tags. Within each group, names are sorted in reverse
+order.</p>
+
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Parameters:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+              <b><code>title</code></b>
+                  (<code><span title="str">str</span></code>)
+              –
+              <div class="doc-md-description">
+                <p>Page title and heading.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>manifest</code></b>
+                  (<code><span title="typing.Dict">Dict</span>[<span title="str">str</span>, <span title="typing.Dict">Dict</span>[<span title="str">str</span>, <span title="str">str</span>]]</code>)
+              –
+              <div class="doc-md-description">
+                <p>Dict mapping folder name to {"ref", "type", "published"}.</p>
+              </div>
+            </li>
+            <li>
+              <b><code>patterns</code></b>
+                  (<code><span title="typing.List">List</span>[<span title="str">str</span>]</code>)
+              –
+              <div class="doc-md-description">
+                <p>fnmatch patterns for refs to leave out of the index.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="field-list">
+  <colgroup>
+    <col class="field-name" />
+    <col class="field-body" />
+  </colgroup>
+  <tbody valign="top">
+    <tr class="field">
+      <th class="field-name">Returns:</th>
+      <td class="field-body">
+        <ul class="first simple">
+            <li>
+<b><code>str</code></b>(                  <code><span title="str">str</span></code>
+)              –
+              <div class="doc-md-description">
+                <p>The complete HTML document.</p>
+              </div>
+            </li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/tts_ci_cd/docs_publish.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">157</span>
+<span class="normal">158</span>
+<span class="normal">159</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">render_index</span><span class="p">(</span><span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">manifest</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]],</span> <span class="n">patterns</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Render the root index.html that links every published, non-ignored ref.</span>
+
+<span class="sd">    Branches are listed before tags. Within each group, names are sorted in reverse</span>
+<span class="sd">    order.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        title: Page title and heading.</span>
+<span class="sd">        manifest: Dict mapping folder name to {"ref", "type", "published"}.</span>
+<span class="sd">        patterns: fnmatch patterns for refs to leave out of the index.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: The complete HTML document.</span>
+<span class="sd">    """</span>
+    <span class="n">entries</span> <span class="o">=</span> <span class="p">[(</span><span class="n">folder</span><span class="p">,</span> <span class="n">entry</span><span class="p">)</span> <span class="k">for</span> <span class="n">folder</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">manifest</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">is_ignored</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">],</span> <span class="n">patterns</span><span class="p">)]</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"branch"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"tag"</span><span class="p">:</span> <span class="p">[]}</span>
+    <span class="k">for</span> <span class="n">folder</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s2">"ref"</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">items</span><span class="p">[</span><span class="n">entry</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="s1">'&lt;li&gt;&lt;a href="</span><span class="si">{}</span><span class="s1">/"&gt;</span><span class="si">{}</span><span class="s1">&lt;/a&gt; (published </span><span class="si">{}</span><span class="s1">)&lt;/li&gt;'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">],</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"published"</span><span class="p">])</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">INDEX_TEMPLATE</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+        <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">branches</span><span class="o">=</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="s2">"branch"</span><span class="p">]),</span> <span class="n">tags</span><span class="o">=</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="s2">"tag"</span><span class="p">])</span>
+    <span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><hr />
+<p><a href="https://github.com/NASA-JPL-Teamtools-Studio/tts_ci_cd/blob/muszynsk/docs-test-results/docs/reference/docs_publish.md" target="_blank" rel="noopener noreferrer">Edit/Comment on GitHub</a></p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../../agents/" class="btn btn-neutral float-left" title="Agent skills"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="../../agents/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+<style>
+.tts-version-selector { margin: 0.75em 0.809em; }
+.tts-version-selector label { display: block; font-size: 80%; color: #d9d9d9; margin-bottom: 0.25em; }
+.tts-version-selector select { width: 100%; }
+</style>
+<script>
+(function () {
+  var meta = document.querySelector('meta[name="tts-page-url"]');
+  var mount = document.querySelector('.wy-side-nav-search');
+  if (!meta || !mount || typeof fetch !== 'function') return;
+  var pageUrl = meta.getAttribute('content');
+  var path = window.location.pathname;
+  if (pageUrl && path.slice(-pageUrl.length) !== pageUrl) return;
+  var refBase = pageUrl ? path.slice(0, path.length - pageUrl.length) : path;
+  var parts = refBase.replace(/\/$/, '').split('/');
+  var currentFolder = parts.pop();
+  var rootUrl = parts.join('/') + '/';
+
+  fetch(rootUrl + 'manifest.json').then(function (response) {
+    if (!response.ok) throw new Error('no manifest');
+    return response.json();
+  }).then(function (manifest) {
+    var folders = Object.keys(manifest).sort(function (a, b) {
+      return manifest[a].ref.localeCompare(manifest[b].ref);
+    });
+    if (folders.indexOf(currentFolder) === -1) return;
+
+    var wrapper = document.createElement('div');
+    wrapper.className = 'tts-version-selector';
+    var label = document.createElement('label');
+    label.textContent = "Version";
+    var select = document.createElement('select');
+    select.setAttribute('aria-label', "Version");
+    folders.forEach(function (folder) {
+      var option = document.createElement('option');
+      option.value = folder;
+      option.textContent = manifest[folder].ref;
+      option.selected = folder === currentFolder;
+      select.appendChild(option);
+    });
+    select.addEventListener('change', function () {
+      var folder = select.value;
+      var indexUrl = rootUrl + folder + '/';
+      var target = indexUrl + pageUrl;
+      fetch(target, { method: 'HEAD' }).then(function (response) {
+        window.location.href = response.ok ? target : indexUrl;
+      }, function () {
+        window.location.href = indexUrl;
+      });
+    });
+    wrapper.appendChild(label);
+    wrapper.appendChild(select);
+    mount.appendChild(wrapper);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

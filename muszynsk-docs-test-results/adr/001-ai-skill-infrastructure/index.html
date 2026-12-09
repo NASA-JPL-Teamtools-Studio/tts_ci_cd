@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>ADR 001: AI Skill Infrastructure — Minimal Package-Level Skills Over a Registry - tts_ci_cd</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../../assets/_mkdocstrings.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "ADR 001: AI Skill Infrastructure \u2014 Minimal Package-Level Skills Over a Registry";
+        var mkdocs_page_input_path = "adr/001-ai-skill-infrastructure.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+<meta name="tts-page-url" content="adr/001-ai-skill-infrastructure/"></head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> tts_ci_cd
+        </a>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../test-results/">Test results</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../agents/">Agent skills</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../reference/docs_publish/">API reference</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">tts_ci_cd</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">ADR 001: AI Skill Infrastructure — Minimal Package-Level Skills Over a Registry</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="adr-001-ai-skill-infrastructure-minimal-package-level-skills-over-a-registry">ADR 001: AI Skill Infrastructure — Minimal Package-Level Skills Over a Registry</h1>
+<p><strong>Status:</strong> Accepted<br />
+<strong>Date:</strong> 2026-08-08</p>
+<hr />
+<h2 id="context">Context</h2>
+<p><code>tts_ci_cd</code> ships CLI tools that benefit from AI augmentation, starting with <code>tts-git-hygiene</code>. That tool has two modes: a deterministic report mode (pure Python, no AI) and an interactive AI mode that reasons over git state to guide the developer through hygiene violations and deconfliction.</p>
+<p>The AI mode needs a <em>playbook</em> — a structured document that tells an agent what to do, in what order, with what safeguards. That playbook must be:</p>
+<ol>
+<li><strong>Portable</strong> — usable from Windsurf, Cursor, Claude, or any other AI toolset without rewriting</li>
+<li><strong>Versioned with the package</strong> — so teams on an older version of <code>tts_ci_cd</code> get the skill that matches that version's CLI behavior</li>
+<li><strong>Discoverable by agents</strong> — agents working in a TTS workspace should find the skill without the developer explicitly pointing to it</li>
+</ol>
+<p>Two structural approaches were considered:</p>
+<h3 id="option-a-minimal-package-level-md-files-agentsmd">Option A: Minimal — package-level <code>.md</code> files + <code>AGENTS.md</code></h3>
+<p>Ship skill playbooks as Markdown files inside the installed package at <code>src/tts_ci_cd/ai_skills/</code>. Add an <code>AGENTS.md</code> at the repo root instructing agents to look there. Optionally add a <code>tts-install-skills</code> CLI command to copy skills into the user's global AI tool directory.</p>
+<p><strong>Pros:</strong> Zero infrastructure, works with any AI toolset, versioned naturally with the package.<br />
+<strong>Cons:</strong> No discovery mechanism beyond AGENTS.md; agents must be told where to look; no cross-repo registry.</p>
+<h3 id="option-b-skill-registry-tts_skills-subpackage-or-standalone-repo">Option B: Skill registry — <code>tts_skills</code> subpackage or standalone repo</h3>
+<p>Build a registry (manifest + install mechanism) that catalogs TTS skills by name, version, and compatible CLI range. Skills are installed centrally and discoverable by any agent working in any TTS workspace.</p>
+<p><strong>Pros:</strong> True discoverability; clean separation of skill lifecycle from tool lifecycle.<br />
+<strong>Cons:</strong> Significant infrastructure investment; the feature is experimental and the skill catalog is small (one skill at time of writing); risk of over-engineering before the skill format stabilizes.</p>
+<hr />
+<h2 id="decision">Decision</h2>
+<p>Use <strong>Option A</strong> for this iteration.</p>
+<p>Skills live at <code>src/tts_ci_cd/ai_skills/&lt;skill_name&gt;.md</code>. Each skill follows the Matt Pocock format (YAML frontmatter <code>description:</code> + structured Markdown body) so it can be loaded natively by Windsurf and adapted for other toolsets. An <code>AGENTS.md</code> at the repo root tells agents where to look. A <code>tts-install-skills</code> CLI command (to be added as a small follow-on) copies skills to the user's global AI tool directory for use outside the <code>tts_ci_cd</code> working directory.</p>
+<p>We declined Option B <strong>not because a registry is a bad idea</strong>, but because the skill catalog is a single entry, the format is experimental, and the investment is premature. A registry is the correct long-term direction.</p>
+<blockquote>
+<p><strong>Future consideration (open ticket):</strong> Once <code>tts_ci_cd</code> accumulates 3–5 skills and the format has stabilized in practice, revisit whether a <code>tts_skills</code> registry — or a standalone <code>tts_ai_skills</code> repo — makes sense. The registry question should not be reopened until the skill format has been validated across at least two different AI toolsets.</p>
+</blockquote>
+<hr />
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>Skill files are co-versioned with the CLI tools they drive. A breaking CLI change and its corresponding skill update ship in the same release. This is a feature.</li>
+<li>Agents working in a TTS workspace will find skills via <code>AGENTS.md</code>. Agents working outside this repo (e.g., in a mission-specific workspace) will need <code>tts-install-skills</code> to have run, or a reference in that workspace's <code>AGENTS.md</code>.</li>
+<li>The <code>ai_skills/</code> directory inside the package becomes the canonical location for all future TTS AI playbooks, not just <code>git_hygiene</code>. Maintain one skill per concern; do not consolidate unrelated playbooks into a single file.</li>
+</ul>
+<hr />
+<p><a href="https://github.com/NASA-JPL-Teamtools-Studio/tts_ci_cd/blob/muszynsk/docs-test-results/docs/adr/001-ai-skill-infrastructure.md" target="_blank" rel="noopener noreferrer">Edit/Comment on GitHub</a></p>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+<style>
+.tts-version-selector { margin: 0.75em 0.809em; }
+.tts-version-selector label { display: block; font-size: 80%; color: #d9d9d9; margin-bottom: 0.25em; }
+.tts-version-selector select { width: 100%; }
+</style>
+<script>
+(function () {
+  var meta = document.querySelector('meta[name="tts-page-url"]');
+  var mount = document.querySelector('.wy-side-nav-search');
+  if (!meta || !mount || typeof fetch !== 'function') return;
+  var pageUrl = meta.getAttribute('content');
+  var path = window.location.pathname;
+  if (pageUrl && path.slice(-pageUrl.length) !== pageUrl) return;
+  var refBase = pageUrl ? path.slice(0, path.length - pageUrl.length) : path;
+  var parts = refBase.replace(/\/$/, '').split('/');
+  var currentFolder = parts.pop();
+  var rootUrl = parts.join('/') + '/';
+
+  fetch(rootUrl + 'manifest.json').then(function (response) {
+    if (!response.ok) throw new Error('no manifest');
+    return response.json();
+  }).then(function (manifest) {
+    var folders = Object.keys(manifest).sort(function (a, b) {
+      return manifest[a].ref.localeCompare(manifest[b].ref);
+    });
+    if (folders.indexOf(currentFolder) === -1) return;
+
+    var wrapper = document.createElement('div');
+    wrapper.className = 'tts-version-selector';
+    var label = document.createElement('label');
+    label.textContent = "Version";
+    var select = document.createElement('select');
+    select.setAttribute('aria-label', "Version");
+    folders.forEach(function (folder) {
+      var option = document.createElement('option');
+      option.value = folder;
+      option.textContent = manifest[folder].ref;
+      option.selected = folder === currentFolder;
+      select.appendChild(option);
+    });
+    select.addEventListener('change', function () {
+      var folder = select.value;
+      var indexUrl = rootUrl + folder + '/';
+      var target = indexUrl + pageUrl;
+      fetch(target, { method: 'HEAD' }).then(function (response) {
+        window.location.href = response.ok ? target : indexUrl;
+      }, function () {
+        window.location.href = indexUrl;
+      });
+    });
+    wrapper.appendChild(label);
+    wrapper.appendChild(select);
+    mount.appendChild(wrapper);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
