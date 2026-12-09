@@ -12,6 +12,11 @@ on:
         required: false
         type: boolean
         default: false
+      tts_ci_cd_version:
+        description: 'tts-ci-cd release that provides the test and report CLIs'
+        required: false
+        type: string
+        default: '0.3.4'
   pull_request:
     branches: [ main ]
     types: [opened, synchronize, reopened] 
@@ -33,6 +38,9 @@ concurrency:
 permissions:
   pull-requests: write
   contents: write
+
+env:
+  TTS_CI_CD_VERSION: ${{ inputs.tts_ci_cd_version || '0.3.4' }}
 
 jobs:
   test:
@@ -67,6 +75,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip setuptools wheel
           pip install pytest pytest-html pytest-cov setuptools-scm bandit pip-audit
+          pip install "tts-ci-cd==${{ env.TTS_CI_CD_VERSION }}"
           pip install .
           
           mkdir -p artifacts/html artifacts/machine
@@ -115,6 +124,7 @@ jobs:
                 pip install --upgrade 'pip<23.1' 'setuptools<60.0' wheel && \
                 pip install 'pytest<8.0' 'pytest-html<4.0' 'setuptools-scm<8.0' 'pytest-cov<4.0' 'bandit<1.7.5' 'pip-audit';
               fi && \
+              pip install "tts-ci-cd==${{ env.TTS_CI_CD_VERSION }}" && \
               pip install . && \
               bandit -r src/ -f html -o artifacts/html/security-report-${{ matrix.python-version }}.html || true && \
               bandit -r src/ -f json -o artifacts/machine/security-results-${{ matrix.python-version }}.json || true && \
@@ -154,13 +164,6 @@ jobs:
         with:
           path: caller
 
-      - name: Check out tts_ci_cd at the workflow's commit
-        uses: actions/checkout@v4
-        with:
-          repository: NASA-JPL-Teamtools-Studio/tts_ci_cd
-          ref: ${{ github.job_workflow_sha }}
-          path: tts-ci-cd-src
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -169,7 +172,8 @@ jobs:
       - name: Check agent pointer standards
         run: |
           mkdir -p standards
-          PYTHONPATH=tts-ci-cd-src/src python -m tts_ci_cd.validate_agent_pointers --repo caller --json standards/agentic-standards.json
+          python -m pip install --no-deps "tts-ci-cd==${{ env.TTS_CI_CD_VERSION }}"
+          python -m tts_ci_cd.validate_agent_pointers --repo caller --json standards/agentic-standards.json
 
       - name: Upload standards
         if: always()
@@ -186,15 +190,8 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Check out tts_ci_cd at the workflow's commit
-        uses: actions/checkout@v4
-        with:
-          repository: NASA-JPL-Teamtools-Studio/tts_ci_cd
-          ref: ${{ github.job_workflow_sha }}
-          path: tts-ci-cd-src
-
       - name: Install tts-pr-table
-        run: python -m pip install --no-deps ./tts-ci-cd-src defusedxml
+        run: python -m pip install --no-deps "tts-ci-cd==${{ env.TTS_CI_CD_VERSION }}" defusedxml
         env:
           SETUPTOOLS_SCM_PRETEND_VERSION: "1.0.0.dev0"
 
@@ -301,15 +298,8 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
     steps:
-      - name: Check out tts_ci_cd at the workflow's commit
-        uses: actions/checkout@v4
-        with:
-          repository: NASA-JPL-Teamtools-Studio/tts_ci_cd
-          ref: ${{ github.job_workflow_sha }}
-          path: tts-ci-cd-src
-
       - name: Install tts-pr-table
-        run: python -m pip install --no-deps ./tts-ci-cd-src defusedxml
+        run: python -m pip install --no-deps "tts-ci-cd==${{ env.TTS_CI_CD_VERSION }}" defusedxml
         env:
           SETUPTOOLS_SCM_PRETEND_VERSION: "1.0.0.dev0"
 
