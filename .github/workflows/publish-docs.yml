@@ -11,6 +11,8 @@ on:
       - "pyproject.toml"
       - ".github/workflows/publish-docs.yml"
       - ".github/workflows/tts-publish-docs.yml"
+  release:
+    types: [published]
   workflow_dispatch:
 
 jobs:
