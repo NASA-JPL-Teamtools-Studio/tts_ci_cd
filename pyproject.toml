@@ -36,7 +36,13 @@ dependencies = [
   "tinycss2>=1.4,<1.5; python_version == '3.9'",
   "tinycss2>=1.5.0; python_version >= '3.10'",
   "build",
-  "twine"
+  "twine",
+  "requests",
+  "typer",
+  "click",
+  "rich",
+  "toml",
+  "jpl-time",
 ]
 dynamic = ["version"]
 
