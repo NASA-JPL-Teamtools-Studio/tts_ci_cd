@@ -1,10 +1,10 @@
 # Test results and audits
 
-The latest test results and audits for `main` are published alongside the docs, under `test_artifacts/main/`:
+The latest test reports and audits for `main`, including the pytest HTML reports for each Python version, the coverage report, the bandit security report, the pip-audit report, and the machine-readable results:
 
-- [Test reports and audits for main](../../test_artifacts/main/)
+<iframe src="../../test_artifacts/main/" title="Test reports and audits for main" style="width:100%;height:85vh;border:0;"></iframe>
 
-The index page there links the pytest HTML reports for each Python version, the coverage report, the bandit security report, the pip-audit report, and the machine-readable results.
+If the frame doesn't load, [open the reports directly](../../test_artifacts/main/).
 
 ## Other results
 
