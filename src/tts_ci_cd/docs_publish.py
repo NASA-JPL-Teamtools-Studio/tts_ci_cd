@@ -16,7 +16,8 @@ Publishing does the following, in order:
 4. Prunes folders whose ref no longer exists on the remote. Folders that aren't in the
    manifest are left alone, so sites published before this command existed are safe.
 5. Replaces this ref's folder with the new site and records it in the manifest.
-6. Rewrites the root index.html, which links every live ref that isn't ignored.
+6. Rewrites the root index.html. It redirects to the highest vX.Y.Z release, or to main
+   if there are no releases. Without either, it links every live ref that isn't ignored.
 7. Commits and pushes gh-pages as the github-actions bot.
 
 Refs matched by ci/docs_ignore_refs.txt are never published, pruned, or indexed. The
@@ -25,7 +26,9 @@ gh-pages branch itself is always ignored.
 
 import argparse
 import fnmatch
+import html
 import json
+import re
 import shutil
 import tempfile
 from datetime import datetime, timezone
@@ -61,6 +64,37 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
 </body>
 </html>
 """
+
+
+REDIRECT_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="refresh" content="0; url={url}">
+    <link rel="canonical" href="{url}">
+    <title>{title}</title>
+</head>
+<body>
+    <p>Redirecting to <a href="{url}">{url}</a>.</p>
+</body>
+</html>
+"""
+
+SEMVER = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+
+
+def semver_key(ref_name: str) -> Optional[Tuple[int, int, int]]:
+    """Return the (major, minor, patch) tuple for a vX.Y.Z name, or None for anything else.
+
+    Args:
+        ref_name: Branch or tag name.
+
+    Returns:
+        tuple[int, int, int] | None: The version numbers, or None if the name isn't a
+        plain vX.Y.Z (so dev and rc tags return None).
+    """
+    match = SEMVER.match(ref_name)
+    return tuple(int(part) for part in match.groups()) if match else None
 
 
 def folder_for(ref_name: str) -> str:
@@ -155,10 +189,11 @@ def prune(pages: Path, manifest: Dict[str, Dict[str, str]], live: Set[str], patt
 
 
 def render_index(title: str, manifest: Dict[str, Dict[str, str]], patterns: List[str]) -> str:
-    """Render the root index.html that links every published, non-ignored ref.
+    """Render the root index.html.
 
-    Branches are listed before tags. Within each group, names are sorted in reverse
-    order.
+    Redirects to the highest vX.Y.Z tag. Without one, redirects to main. Without either,
+    lists every published, non-ignored ref: branches first, then tags, each group in reverse
+    name order.
 
     Args:
         title: Page title and heading.
@@ -169,6 +204,11 @@ def render_index(title: str, manifest: Dict[str, Dict[str, str]], patterns: List
         str: The complete HTML document.
     """
     entries = [(folder, entry) for folder, entry in manifest.items() if not is_ignored(entry["ref"], patterns)]
+    releases = [(semver_key(entry["ref"]), folder) for folder, entry in entries if entry["type"] == "tag" and semver_key(entry["ref"])]
+    target = max(releases)[1] if releases else next((folder for folder, entry in entries if entry["ref"] == "main"), None)
+    if target:
+        url = html.escape(target + "/")
+        return REDIRECT_TEMPLATE.format(title=html.escape(title), url=url)
     items = {"branch": [], "tag": []}
     for folder, entry in sorted(entries, key=lambda item: item[1]["ref"], reverse=True):
         items[entry["type"]].append(
