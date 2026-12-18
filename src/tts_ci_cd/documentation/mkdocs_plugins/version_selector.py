@@ -36,12 +36,29 @@ SCRIPT = """<script>
   var currentFolder = parts.pop();
   var rootUrl = parts.join('/') + '/';
 
+  function semverKey(ref) {
+    var m = /^v(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(ref);
+    return m ? [+m[1], +m[2], +m[3]] : null;
+  }
+  function compareRefs(a, b) {
+    if (a.type !== b.type) return a.type === 'branch' ? -1 : 1;
+    if (a.type === 'branch') return a.ref.localeCompare(b.ref);
+    var ka = semverKey(a.ref), kb = semverKey(b.ref);
+    if (ka && kb) {
+      for (var i = 0; i < 3; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i];
+      return 0;
+    }
+    if (ka) return -1;
+    if (kb) return 1;
+    return a.ref.localeCompare(b.ref);
+  }
+
   fetch(rootUrl + 'manifest.json').then(function (response) {
     if (!response.ok) throw new Error('no manifest');
     return response.json();
   }).then(function (manifest) {
     var folders = Object.keys(manifest).sort(function (a, b) {
-      return manifest[a].ref.localeCompare(manifest[b].ref);
+      return compareRefs(manifest[a], manifest[b]);
     });
     if (folders.indexOf(currentFolder) === -1) return;
 
