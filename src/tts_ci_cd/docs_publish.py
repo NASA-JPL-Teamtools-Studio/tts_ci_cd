@@ -280,6 +280,69 @@ def publish(site: Path, ref_type: str, ref_name: str, remote: str = "origin", ig
     return removed
 
 
+def sync(title: str, remote: str = "origin", ignore_file: Path = IGNORE_FILE) -> List[str]:
+    """Prune docs for deleted refs and rewrite the root index, without building a site.
+
+    Dropdowns read manifest.json when a page loads, so updating the manifest refreshes them
+    everywhere. Commits and pushes gh-pages only if something changed. Does nothing if
+    gh-pages doesn't exist yet.
+
+    Args:
+        title: Heading for the root index page.
+        remote: Name of a remote in the current repository.
+        ignore_file: Path to the ignore file, relative to the working directory.
+
+    Returns:
+        list[str]: Names of the folders pruned. Empty if nothing changed.
+
+    Raises:
+        RuntimeError: If the remote reports no branches or tags, so pruning would
+            delete everything.
+        git.exc.GitCommandError: If the remote can't be reached or the push fails.
+    """
+    patterns = read_ignore_patterns(Path(ignore_file))
+    remote_url = Repo(".", search_parent_directories=True).remote(remote).url
+    live_heads, live_tags = remote_refs(remote_url)
+    live = live_heads | live_tags
+    if not live:
+        raise RuntimeError("remote reported no refs; refusing to prune")
+    if PAGES_BRANCH not in live_heads:
+        return []
+    with tempfile.TemporaryDirectory() as tmp:
+        pages = Path(tmp)
+        Repo.clone_from(remote_url, pages, branch=PAGES_BRANCH, depth=1)
+        manifest_path = pages / MANIFEST
+        manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+        removed = prune(pages, manifest, live, patterns)
+        manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        (pages / "index.html").write_text(render_index(title, manifest, patterns))
+        repo = Repo(pages)
+        repo.git.add("-A")
+        if not repo.git.status("--porcelain"):
+            return removed
+        with repo.git.custom_environment(**BOT_IDENTITY):
+            repo.git.commit("-m", "Sync docs index; prune {}".format(", ".join(removed) or "nothing"))
+            repo.git.push(remote_url, "HEAD:" + PAGES_BRANCH)
+    return removed
+
+
+def sync_main(argv: Optional[List[str]] = None) -> None:
+    """Command-line entry point for `tts-docs-sync`.
+
+    Options:
+        --title: Heading for the root index page. Required.
+        --remote: Remote to sync. Defaults to "origin".
+        --ignore-file: Ignore patterns file. Defaults to ci/docs_ignore_refs.txt.
+    """
+    parser = argparse.ArgumentParser(description="Prune gh-pages docs for deleted refs and refresh the root index.")
+    parser.add_argument("--title", required=True, help="heading for the root index page")
+    parser.add_argument("--remote", default="origin")
+    parser.add_argument("--ignore-file", default=str(IGNORE_FILE))
+    args = parser.parse_args(argv)
+    removed = sync(args.title, args.remote, Path(args.ignore_file))
+    print("Pruned: " + ", ".join(removed) if removed else "Nothing to prune")
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     """Command-line entry point for `tts-docs-publish`.
 

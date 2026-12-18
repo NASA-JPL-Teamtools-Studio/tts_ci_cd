@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from git import Actor, GitCommandError, Repo
 
-from tts_ci_cd.docs_publish import publish
+from tts_ci_cd.docs_publish import publish, sync
 
 
 pytestmark = pytest.mark.unreviewed_ai
@@ -114,3 +114,43 @@ def test_refuses_to_prune_when_the_remote_has_no_refs(remotes, site, tmp_path, m
 
     with pytest.raises(RuntimeError):
         publish(site("main"), "branch", "main")
+
+
+def test_sync_prunes_deleted_branch_and_refreshes_index_without_building(remotes, site, tmp_path, monkeypatch):
+    bare, work = remotes
+    monkeypatch.chdir(work.working_dir)
+    _commit_on(work, "feature/x", "x.md", "x")
+    work.remotes.origin.push("feature/x")
+    publish(site("feature-x"), "branch", "feature/x")
+    publish(site("main"), "branch", "main")
+    work.git.checkout("main")
+    work.remotes.origin.push(":feature/x")
+
+    removed = sync("Demo docs")
+
+    pages = _pages(bare, tmp_path)
+    assert removed == ["feature-x"]
+    assert not (pages / "feature-x").exists()
+    assert "feature-x" not in json.loads((pages / "manifest.json").read_text())
+    assert "feature/x" not in (pages / "index.html").read_text()
+    assert (pages / "main" / "index.html").exists()
+
+
+def test_sync_does_not_push_when_nothing_changed(remotes, site, tmp_path, monkeypatch):
+    bare, work = remotes
+    monkeypatch.chdir(work.working_dir)
+    publish(site("main"), "branch", "main", title="Demo docs")
+    before = Repo(bare.git_dir).heads["gh-pages"].commit.hexsha
+
+    removed = sync("Demo docs")
+
+    assert removed == []
+    assert Repo(bare.git_dir).heads["gh-pages"].commit.hexsha == before
+
+
+def test_sync_does_nothing_when_gh_pages_does_not_exist(remotes, monkeypatch):
+    bare, work = remotes
+    monkeypatch.chdir(work.working_dir)
+
+    assert sync("Demo docs") == []
+    assert "gh-pages" not in [head.name for head in bare.heads]

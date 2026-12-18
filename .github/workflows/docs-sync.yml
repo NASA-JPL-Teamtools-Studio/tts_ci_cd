@@ -1,0 +1,15 @@
+name: Docs Sync
+
+on:
+  schedule:
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    uses: ./.github/workflows/tts-docs-sync.yml
+    with:
+      install_from_checkout: true
+      docs_title: "tts_ci_cd documentation"
+    permissions:
+      contents: write

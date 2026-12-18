@@ -11,6 +11,7 @@ on:
       - "pyproject.toml"
       - ".github/workflows/publish-docs.yml"
       - ".github/workflows/tts-publish-docs.yml"
+      - ".github/workflows/tts-docs-sync.yml"
   release:
     types: [published]
   workflow_dispatch:
@@ -18,6 +19,16 @@ on:
 jobs:
   publish:
     uses: ./.github/workflows/tts-publish-docs.yml
+    with:
+      install_from_checkout: true
+      docs_title: "tts_ci_cd documentation"
+    permissions:
+      contents: write
+
+  sync:
+    needs: publish
+    if: needs.publish.result == 'success'
+    uses: ./.github/workflows/tts-docs-sync.yml
     with:
       install_from_checkout: true
       docs_title: "tts_ci_cd documentation"
